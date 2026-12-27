@@ -219,22 +219,7 @@ style="display:none;background:#888;"
 <script type="module">
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  getDoc,
-  updateDoc,
-  deleteDoc,
-  setDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-import {
-  getAuth
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc,getDoc, updateDoc, deleteDoc, setDoc,serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* =========================
    FIREBASE
@@ -259,13 +244,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 const db = getFirestore(app);
-const auth = getAuth(app);
 
-const IMAGEKIT_AUTH_ENDPOINT =
-"https://us-central1-stech-73b89.cloudfunctions.net/imagekitAuth";
-
-const IMAGEKIT_PUBLIC_KEY =
-"public_TAk6OZUsim1oPKFOFvRD/h+VOsM=";
 /* =========================
    START
 ========================= */
@@ -536,8 +515,8 @@ showToast("✔ Thêm sản phẩm thành công");
 await loadProducts();
 }
   
-    /* =========================
-     LINK IMAGEKIT
+  /* =========================
+     LINK CLOUDINARY
   ========================= */
 
   if(imgUrl){
@@ -549,112 +528,60 @@ await loadProducts();
   }
 
   /* =========================
-     UPLOAD IMAGEKIT
+     UPLOAD CLOUDINARY
   ========================= */
 
   if(file){
 
     try{
 
-      if(!auth.currentUser){
-
-        return showToast(
-          "Chưa đăng nhập Firebase"
-        );
-
-      }
-
-      showToast("Đang tải ảnh lên ImageKit...");
-
-      const idToken =
-        await auth.currentUser.getIdToken();
-
-      const authRes = await fetch(
-        IMAGEKIT_AUTH_ENDPOINT,
-        {
-          method:"GET",
-          headers:{
-            Authorization:"Bearer " + idToken
-          }
-        }
-      );
-
-      const authData = await authRes.json();
-
-      if(!authRes.ok){
-
-        throw new Error(
-          authData.error || "Không xác thực được ImageKit"
-        );
-
-      }
-
       const formData = new FormData();
 
-      formData.append("file",file);
+      formData.append("file", file);
 
       formData.append(
-        "fileName",
-        file.name
-      );
-
-      formData.append(
-        "publicKey",
-        IMAGEKIT_PUBLIC_KEY
-      );
-
-      formData.append(
-        "token",
-        authData.token
-      );
-
-      formData.append(
-        "signature",
-        authData.signature
-      );
-
-      formData.append(
-        "expire",
-        String(authData.expire)
+        "upload_preset",
+        "qzcttlvsh"
       );
 
       const res = await fetch(
-        "https://upload.imagekit.io/api/v1/files/upload",
+
+        "https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload",
+
         {
           method:"POST",
           body:formData
         }
+
       );
 
       const data = await res.json();
 
-      console.log("ImageKit:",data);
+      console.log(data);
 
-      if(!res.ok || !data.url){
+      if(!data.secure_url){
 
-        throw new Error(
-          data.message || "Upload ImageKit thất bại"
+        return showToast(
+          "Upload Cloudinary thất bại"
         );
 
       }
 
-      await addProduct(data.url);
-
-      showToast("Upload ảnh và lưu sản phẩm thành công");
+      await addProduct(data.secure_url);
 
     }
 
-    catch(err){
+     catch(err){
 
-      console.error("IMAGEKIT ERROR:",err);
+      console.log(err);
 
-      showToast(
-        "Lỗi upload: " + (err.message || "Không xác định")
-      );
+      showToast("Lỗi upload ảnh");
 
     }
 
   }
+
+});
 /* =========================
    RENDER PRODUCTS MỚI
 ========================= */
