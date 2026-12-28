@@ -527,61 +527,48 @@ await loadProducts();
 
   }
 
-  /* =========================
-     UPLOAD CLOUDINARY
-  ========================= */
+ /* =========================
+   UPLOAD CLOUDINARY MỚI
+========================= */
 
-  if(file){
+if(file){
 
-    try{
+  try{
 
-      const formData = new FormData();
+    const formData = new FormData();
 
-      formData.append("file", file);
+    formData.append("file", file);
 
-      formData.append(
-        "upload_preset",
-        "qzcttlvsh"
-      );
+    formData.append("upload_preset", "ml_default");
 
-      const res = await fetch(
-
-        "https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload",
-
-        {
-          method:"POST",
-          body:formData
-        }
-
-      );
-
-      const data = await res.json();
-
-      console.log(data);
-
-      if(!data.secure_url){
-
-        return showToast(
-          "Upload Cloudinary thất bại"
-        );
-
+    const res = await fetch(
+      "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload",
+      {
+        method:"POST",
+        body:formData
       }
+    );
 
-      await addProduct(data.secure_url);
+    const data = await res.json();
 
+    console.log(data);
+
+    if(!res.ok || !data.secure_url){
+      console.error(data);
+      return showToast("Upload Cloudinary thất bại");
     }
 
-     catch(err){
+    await addProduct(data.secure_url);
 
-      console.log(err);
+  }catch(err){
 
-      showToast("Lỗi upload ảnh");
+    console.error(err);
 
-    }
+    showToast("Lỗi upload ảnh");
 
   }
 
-});
+}
 /* =========================
    RENDER PRODUCTS MỚI
 ========================= */
