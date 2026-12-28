@@ -541,14 +541,14 @@ ${percent}%
     
     formData.append(
   "upload_preset",
-  "stech_up"
+  "ml_default"
 );
-
-     const uploadUrl =
+const uploadUrl =
 file.type.startsWith("video/")
 ?
-
-"https://api.cloudinary.com/v1_1/dmz9gpp1b/video/upload"
+"https://api.cloudinary.com/v1_1/dbgp7ffth/video/upload"
+:
+"https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload";
 
 :
 
@@ -564,6 +564,15 @@ const res = await fetch(
 
       const data =
       await res.json();
+      if(!res.ok || !data.secure_url){
+
+  console.error("CLOUDINARY ERROR:", data);
+
+  throw new Error(
+    data?.error?.message || "Cloudinary upload thất bại"
+  );
+
+}
       const done = Math.round(current / total * 100);
 
 status.innerHTML = `
