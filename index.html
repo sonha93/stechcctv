@@ -1133,7 +1133,61 @@ body{
     .policy-item span{
         font-size:14px;
     }
+/* QUÊN MẬT KHẨU OTP */
 
+#forgotPasswordLink{
+  display:block;
+  text-align:right;
+  margin-top:12px;
+  color:#007bff;
+  font-size:14px;
+  cursor:pointer;
+  text-decoration:none;
+}
+
+#forgotPasswordLink:hover{
+  text-decoration:underline;
+}
+
+#forgotPasswordBox{
+  display:none;
+  margin-top:15px;
+}
+
+#forgotPasswordBox h3{
+  text-align:center;
+  margin-bottom:12px;
+}
+
+#forgotPasswordBox input{
+  width:100%;
+  padding:11px;
+  margin:6px 0;
+  border:1px solid #aaa;
+  border-radius:5px;
+}
+
+#forgotPasswordBox button{
+  width:100%;
+  padding:11px;
+  margin-top:8px;
+  border:0;
+  border-radius:5px;
+  background:#007bff;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#forgotPasswordBox .backLogin{
+  background:#666;
+}
+
+#otpMessage{
+  text-align:center;
+  margin-top:10px;
+  font-size:13px;
+}
 }
 </style>
 
@@ -1376,38 +1430,99 @@ body{
 
   <div class="auth-content">
 
-    <h2>
-      Đăng ký / Đăng nhập
-    </h2>
+    <div id="loginRegisterBox">
 
-    <input
-    type="email"
-    id="authEmail"
-    placeholder="Email">
+      <h2>Đăng ký / Đăng nhập</h2>
 
-    <input
-    type="password"
-    id="authPassword"
-    placeholder="Mật khẩu">
+      <input
+        type="email"
+        id="authEmail"
+        placeholder="Email">
 
-    <button id="authRegisterBtn">
-      Đăng ký
-    </button>
+      <input
+        type="password"
+        id="authPassword"
+        placeholder="Mật khẩu">
 
-    <button id="authLoginBtn">
-      Đăng nhập
-    </button>
+      <button id="authRegisterBtn">
+        Đăng ký
+      </button>
 
-    <button id="closeAuth">
-      Đóng
-    </button>
+      <button id="authLoginBtn">
+        Đăng nhập
+      </button>
 
-    <p id="authMessage"></p>
+      <a href="#" id="forgotPasswordLink">
+        Quên mật khẩu?
+      </a>
+
+      <button id="closeAuth">
+        Đóng
+      </button>
+
+      <p id="authMessage"></p>
+
+    </div>
+
+    <!-- QUÊN MẬT KHẨU -->
+
+    <div id="forgotPasswordBox">
+
+      <h3>Khôi phục mật khẩu</h3>
+
+      <input
+        type="email"
+        id="forgotEmail"
+        placeholder="Nhập Gmail đã đăng ký">
+
+      <button id="sendOtpBtn">
+        Nhận mã OTP
+      </button>
+
+      <input
+        type="text"
+        id="forgotOtp"
+        placeholder="Nhập mã OTP"
+        maxlength="8"
+        style="display:none;">
+
+      <input
+        type="password"
+        id="newPassword"
+        placeholder="Mật khẩu mới"
+        style="display:none;">
+
+      <input
+        type="password"
+        id="confirmNewPassword"
+        placeholder="Nhập lại mật khẩu mới"
+        style="display:none;">
+
+      <button
+        id="verifyOtpBtn"
+        style="display:none;">
+        Xác nhận OTP
+      </button>
+
+      <button
+        id="resetPasswordBtn"
+        style="display:none;">
+        Đổi mật khẩu
+      </button>
+
+      <button
+        class="backLogin"
+        id="backLoginBtn">
+        Quay lại đăng nhập
+      </button>
+
+      <p id="otpMessage"></p>
+
+    </div>
 
   </div>
 
 </div>
-
 <script>
 
 function toggleMenu(){
