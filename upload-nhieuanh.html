@@ -543,16 +543,9 @@ ${percent}%
   "upload_preset",
   "ml_default"
 );
-const uploadUrl =
-file.type.startsWith("video/")
-?
-"https://api.cloudinary.com/v1_1/dbgp7ffth/video/upload"
-:
-"https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload";
-
-:
-
-"https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload";
+const uploadUrl = file.type.startsWith("video/")
+  ? "https://api.cloudinary.com/v1_1/dbgp7ffth/video/upload"
+  : "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload";
 
 const res = await fetch(
     uploadUrl,
