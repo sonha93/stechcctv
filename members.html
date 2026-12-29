@@ -425,9 +425,17 @@ window.showHistory = async function(memberId){
             ${Number(h.discountAmount || 0).toLocaleString("vi-VN")}đ
           </td>
 
-          <td>${h.earnPoints || 0}</td>
+          <td>${
+  h.earnPoints ??
+  h.points ??
+  0
+}</td>
 
-          <td>${h.remainPoints || 0}</td>
+<td>${
+  h.remainPoints ??
+  h.pointsAfter ??
+  0
+}</td>
 
         </tr>
         `;
