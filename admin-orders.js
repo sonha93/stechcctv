@@ -80,108 +80,73 @@ update.earnedPoints = earnPoints;
     });
   }
 
-// ============================
-// HOÀN ĐIỂM KHI TRẢ HÀNG
-// ============================
+  // hoàn điểm
+  if (order.memberId) {
+    const memberRef =
+      db.collection("members").doc(order.memberId);
 
-if (order.memberId) {
+    const cashbackUsed =
+      Number(
+        order.cashbackAmount ||
+        order.cashbackUsed ||
+        0
+      );
 
-    const memberRef = db.collection("members").doc(order.memberId);
-    const memberSnap = await memberRef.get();
+    const usedPoints =
+      Number(order.usedPoints || Math.floor(cashbackUsed / 100));
 
-    if (memberSnap.exists) {
+    const earnPoints =
+      Math.floor(Number(order.total || 0) / 10000);
+   const memberSnap = await memberRef.get();
+const member = memberSnap.data();
 
-        const member = memberSnap.data();
+let newSpent =
+  Math.max(
+    0,
+    Number(member.totalSpent || 0) - Number(order.total || 0)
+  );
 
-        // Điểm đã dùng khi mua
-        const cashbackUsed = Number(
-            order.cashbackAmount ||
-            order.cashbackUsed ||
-            0
-        );
+let newLevel = "Silver";
 
-        const usedPoints = Number(
-            order.usedPoints ||
-            Math.floor(cashbackUsed / 100)
-        );
+if (newSpent >= 10000000) {
+  newLevel = "VIP";
+} else if (newSpent >= 5000000) {
+  newLevel = "Gold";
+}
 
-        // Điểm đã cộng lúc mua
-        const earnPoints = Number(
-            order.earnedPoints ||
-            Math.floor(Number(order.total || 0) / 10000)
-        );
+await memberRef.update({
+  points: firebase.firestore.FieldValue.increment(
+    usedPoints -
+    earnPoints -
+    Number(order.bonusPoints || 0)
+  ),
+  totalSpent: newSpent,
+  level: newLevel
+});
+    update.memberPoints = member.points;
 
-        // Điểm thưởng lên hạng
-        const bonusPoints = Number(order.bonusPoints || 0);
+await db.collection("member_history").add({
+    memberId: order.memberId,
+    orderId: orderId,
+    type: "purchase",
 
-        // Tính điểm mới
-        const newPoints = Math.max(
-            0,
-            Number(member.points || 0)
-            + usedPoints
-            - earnPoints
-            - bonusPoints
-        );
+    orderDate: Date.now(),
 
-        // Trừ doanh số
-        const newSpent = Math.max(
-            0,
-            Number(member.totalSpent || 0) -
-            Number(order.total || 0)
-        );
+    items: order.items || [],
 
-        // Tính lại hạng
-        let newLevel = "Thường";
+    subtotal: Number(order.subtotal || order.total || 0),
 
-        if (newSpent >= 10000000) {
-            newLevel = "VIP";
-        } else if (newSpent >= 5000000) {
-            newLevel = "Gold";
-        } else if (newSpent >= 500000) {
-            newLevel = "Silver";
-        }
+    usedPoints: Number(order.usedPoints || 0),
 
-        // Cập nhật Member
-        await memberRef.update({
-            points: newPoints,
-            totalSpent: newSpent,
-            level: newLevel
-        });
+    discountAmount: Number(order.cashbackAmount || 0),
 
-        // Ghi lịch sử trả hàng
-        await db.collection("member_history").add({
+    total: Number(order.total || 0),
 
-            memberId: order.memberId,
-            orderId: orderId,
+    earnPoints: earnPoints,
 
-            type: "return",
-
-            orderDate: Date.now(),
-
-            items: order.items || [],
-
-            subtotal: Number(order.subtotal || order.total || 0),
-
-            usedPoints: usedPoints,
-
-            discountAmount: Number(order.cashbackAmount || 0),
-
-            total: Number(order.total || 0),
-
-            earnPoints: -earnPoints,
-
-            returnedPoints: usedPoints,
-
-            bonusPoints: -bonusPoints,
-
-            remainPoints: newPoints,
-
-            createdAt: Date.now()
-        });
-
-        update.memberPoints = newPoints;
-        update.returnPointsProcessed = true;
-    }
+    createdAt: Date.now()
+});
+  }
 }
     
 if (value === "rejected") {
