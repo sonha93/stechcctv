@@ -3,6 +3,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quản lý Member</title>
 
 <style>
@@ -21,8 +22,8 @@ body{
 }
 
 table{
-  min-width:700px;
-  width:700px;
+  min-width:900px;
+  width:100%;
   border-collapse:collapse;
 }
 
@@ -42,9 +43,10 @@ th{
   margin-bottom:15px;
   border:1px solid #ddd;
   border-radius:8px;
+  box-sizing:border-box;
 }
-  @media (max-width:768px){
 
+@media (max-width:768px){
   body{
     padding:10px;
   }
@@ -55,40 +57,19 @@ th{
   }
 
   table{
-    min-width:650px;
+    min-width:900px;
+    width:900px;
   }
 
-  th,
-  td{
+  th,td{
     padding:8px;
-    font-size:14px;
-    white-space:nowrap;
-  }
-
-  h2{
-    font-size:22px;
-  }
-      th,
-  td{
-    padding:4px 6px;
     font-size:12px;
     white-space:nowrap;
   }
-
-  table{
-    min-width:auto;
-    width:100%;
-  }
-    th,
-  td{
-    padding:3px;
-    font-size:11px;
-  }
-
 }
-
 </style>
 </head>
+
 <body>
 
 <div class="box">
@@ -98,7 +79,7 @@ th{
 <input
   id="search"
   class="search"
-  placeholder="Tìm tên hoặc SĐT..."
+  placeholder="Tìm tên, SĐT hoặc email..."
 >
 
 <table>
@@ -107,6 +88,7 @@ th{
 <tr>
   <th>Tên</th>
   <th>SĐT</th>
+  <th>Email</th>
   <th>Điểm</th>
   <th>Tổng chi tiêu</th>
   <th>Hạng</th>
@@ -116,21 +98,19 @@ th{
 
 <tbody id="memberBody">
 <tr>
-<td colspan="5">Đang tải...</td>
+<td colspan="7">Đang tải...</td>
 </tr>
 </tbody>
 
 </table>
+
 <div id="historySection" style="display:none; margin-top:30px;">
 
 <h3>Lịch sử giao dịch</h3>
 
 <table>
 
-
-
 <thead>
-
 <tr>
 <th>Ngày</th>
 <th>Loại</th>
@@ -141,144 +121,182 @@ th{
 <th>Được cộng</th>
 <th>Điểm còn</th>
 </tr>
-
 </thead>
 
 <tbody id="historyBody">
-
 <tr>
-<td colspan="8">
-Chọn thành viên để xem
-</td>
+<td colspan="8">Chọn thành viên để xem</td>
 </tr>
-
 </tbody>
 
 </table>
 </div>
 
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
 <script type="module">
+
 import { db } from "./firebase-init.js";
 
 let allMembers = [];
 
+// ============================
+// LOAD MEMBERS
+// ============================
+
 async function loadMembers(){
 
-const snap = await db
-  .collection("members")
-  .get();
+  try{
 
-allMembers = snap.docs.map(doc => ({
-  id: doc.id,
-  ...doc.data()
-}));
-  renderMembers();
+    const snap = await db
+      .collection("members")
+      .get();
+
+    allMembers = snap.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    renderMembers();
+
+  }catch(err){
+
+    console.error("Lỗi tải member:",err);
+
+    document.getElementById("memberBody").innerHTML =
+      `<tr><td colspan="7">Lỗi tải dữ liệu</td></tr>`;
+
+  }
+
 }
+
+// ============================
+// RENDER MEMBERS
+// ============================
 
 function renderMembers(){
 
-  const keyword =
-    document
-      .getElementById("search")
-      .value
-      .trim()
-      .toLowerCase();
+  const keyword = document
+    .getElementById("search")
+    .value
+    .trim()
+    .toLowerCase();
 
-  const body =
-    document.getElementById("memberBody");
+  const body = document.getElementById("memberBody");
 
   let html = "";
 
   allMembers
     .filter(m => {
 
-      const name =
-        (m.name || "")
-        .toLowerCase();
-
-      const phone =
-        (m.phone || "")
-        .toLowerCase();
+      const name = (m.name || "").toLowerCase();
+      const phone = (m.phone || "").toLowerCase();
+      const email = (m.email || "").toLowerCase();
 
       return (
         name.includes(keyword) ||
-        phone.includes(keyword)
+        phone.includes(keyword) ||
+        email.includes(keyword)
       );
 
     })
     .forEach(m => {
- html += `
-<tr onclick="showHistory('${m.id}')" style="cursor:pointer">
-  <td>${m.name || "-"}</td>
 
-  <td>${m.phone || "-"}</td>
+      html += `
+      <tr onclick="showHistory('${m.id}')" style="cursor:pointer">
 
-  <td>
-    ${(Number(m.points || 0) * 100).toLocaleString("vi-VN")}đ
-  </td>
+        <td>${m.name || "-"}</td>
 
-  <td>
-    ${Number(m.totalSpent || 0).toLocaleString("vi-VN")}đ
-  </td>
+        <td>${m.phone || "-"}</td>
 
-  <td>${m.level || "Silver"}</td>
+        <td>${m.email || "Chưa liên kết"}</td>
 
-  <td>
-      <button onclick="event.stopPropagation(); giftPoints('${m.id}')">
-          🎁 Tặng điểm
-      </button>
-  </td>
+        <td>
+          ${(Number(m.points || 0) * 100).toLocaleString("vi-VN")}đ
+        </td>
 
-</tr>
-`;
-      
-  }); 
+        <td>
+          ${Number(m.totalSpent || 0).toLocaleString("vi-VN")}đ
+        </td>
+
+        <td>${m.level || "Silver"}</td>
+
+        <td>
+          <button onclick="event.stopPropagation(); giftPoints('${m.id}')">
+            🎁 Tặng điểm
+          </button>
+        </td>
+
+      </tr>
+      `;
+
+    });
+
   if(!html){
 
     html = `
-    <tr>
-      <td colspan="5">
-        Không có member
-      </td>
-    </tr>
+      <tr>
+        <td colspan="7" style="text-align:center">
+          Không có member
+        </td>
+      </tr>
     `;
+
   }
 
   body.innerHTML = html;
+
 }
+
+// ============================
+// SEARCH
+// ============================
 
 document.getElementById("search").addEventListener("input", () => {
 
-    renderMembers();
+  renderMembers();
 
-    const keyword = document
-        .getElementById("search")
-        .value
-        .trim()
-        .toLowerCase();
+  const keyword = document
+    .getElementById("search")
+    .value
+    .trim()
+    .toLowerCase();
 
-    if (!keyword) {
-        document.getElementById("historySection").style.display = "none";
-        return;
-    }
+  if (!keyword) {
 
-    const member = allMembers.find(m =>
-        (m.name || "").toLowerCase() === keyword ||
-        (m.phone || "") === keyword
-    );
+    document.getElementById("historySection").style.display = "none";
+    return;
 
-    if (member) {
-        showHistory(member.id);
-    } else {
-        document.getElementById("historySection").style.display = "none";
-    }
+  }
+
+  const member = allMembers.find(m =>
+
+    (m.name || "").toLowerCase() === keyword ||
+    (m.phone || "").toLowerCase() === keyword ||
+    (m.email || "").toLowerCase() === keyword
+
+  );
+
+  if (member) {
+
+    showHistory(member.id);
+
+  } else {
+
+    document.getElementById("historySection").style.display = "none";
+
+  }
 
 });
+
+// ============================
+// GIFT POINTS
+// ============================
+
 window.giftPoints = async function(memberId){
 
   const input = prompt("Nhập số điểm muốn tặng:");
@@ -288,120 +306,160 @@ window.giftPoints = async function(memberId){
   const points = Number(input);
 
   if(isNaN(points) || points <= 0){
+
     alert("Điểm không hợp lệ");
     return;
+
   }
 
-  const ref = db.collection("members").doc(memberId);
+  try{
 
-  const snap = await ref.get();
+    const ref = db.collection("members").doc(memberId);
 
-  if(!snap.exists) return;
+    const snap = await ref.get();
 
-  const data = snap.data();
+    if(!snap.exists) return;
 
-  await ref.update({
-    points: Number(data.points || 0) + points
-  });
+    const data = snap.data();
 
-  await db.collection("member_history").add({
-    memberId,
-    type: "gift_points",
-    points,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
+    await ref.update({
 
-  alert("Đã tặng " + points + " điểm");
+      points: Number(data.points || 0) + points
 
-  loadMembers();
+    });
+
+    await db.collection("member_history").add({
+
+      memberId,
+      type: "gift_points",
+      points,
+
+      createdAt:
+        firebase.firestore.FieldValue.serverTimestamp()
+
+    });
+
+    alert("Đã tặng " + points + " điểm");
+
+    loadMembers();
+
+  }catch(err){
+
+    console.error(err);
+    alert("Lỗi tặng điểm");
+
+  }
+
 };
+
+// ============================
+// LOAD
+// ============================
+
 loadMembers();
+
+// ============================
+// HISTORY
+// ============================
+
 window.showHistory = async function(memberId){
-console.log("showHistory", memberId);
-const snap = await db
-.collection("member_history")
-.where("memberId","==",memberId)
-.get();
 
-const body =
-document.getElementById("historyBody");
+  console.log("showHistory",memberId);
 
-let html = "";
+  const body = document.getElementById("historyBody");
 
-snap.docs
-.sort((a,b)=>
-(b.data().createdAt||0)
--
-(a.data().createdAt||0)
-)
-.forEach(doc=>{
+  body.innerHTML = "<tr><td colspan='8'>Đang tải...</td></tr>";
 
-const h = doc.data();
-console.log(h.createdAt);
-const date = new Date(
-    h.createdAt?.seconds
-        ? h.createdAt.seconds * 1000
-        : h.createdAt || h.orderDate || Date.now()
-);
-const products =
-(h.items||[])
-.map(i=>`${i.name} x${i.qty}`)
-.join("<br>");
+  document.getElementById("historySection").style.display = "block";
 
-html += `
-<tr>
+  try{
 
-<td>
-${date.toLocaleString("vi-VN")}
-</td>
+    const snap = await db
+      .collection("member_history")
+      .where("memberId","==",memberId)
+      .get();
 
-<td>
-${h.type}
-</td>
+    let html = "";
 
-<td>
-${products}
-</td>
+    snap.docs
+      .sort((a,b) => {
 
-<td>
-${Number(h.total || 0).toLocaleString("vi-VN")}đ
-</td>
+        const dateA = a.data().createdAt?.seconds || 0;
+        const dateB = b.data().createdAt?.seconds || 0;
 
-<td>
-${h.usedPoints || 0}
-</td>
+        return dateB - dateA;
 
-<td>
-${Number(h.discountAmount || 0).toLocaleString("vi-VN")}đ
-</td>
+      })
+      .forEach(doc => {
 
-<td>
-${h.earnPoints || 0}
-</td>
+        const h = doc.data();
 
-<td>
-${h.remainPoints || 0}
-</td>
+        const date = new Date(
 
-</tr>
-`;
-});
+          h.createdAt?.seconds
+            ? h.createdAt.seconds * 1000
+            : h.createdAt || h.orderDate || Date.now()
 
-if(!html){
+        );
 
-html=`
-<tr>
-<td colspan="8">
-Chưa có lịch sử
-</td>
-</tr>
-`;
+        const products = (h.items || [])
+          .map(i => `${i.name} x${i.qty}`)
+          .join("<br>");
 
-}
-body.innerHTML = html;
-document.getElementById("historySection").style.display = "block";
+        html += `
+        <tr>
+
+          <td>${date.toLocaleString("vi-VN")}</td>
+
+          <td>${h.type || "-"}</td>
+
+          <td>${products || "-"}</td>
+
+          <td>
+            ${Number(h.total || 0).toLocaleString("vi-VN")}đ
+          </td>
+
+          <td>${h.usedPoints || 0}</td>
+
+          <td>
+            ${Number(h.discountAmount || 0).toLocaleString("vi-VN")}đ
+          </td>
+
+          <td>${h.earnPoints || 0}</td>
+
+          <td>${h.remainPoints || 0}</td>
+
+        </tr>
+        `;
+
+      });
+
+    if(!html){
+
+      html = `
+        <tr>
+          <td colspan="8">Chưa có lịch sử</td>
+        </tr>
+      `;
+
+    }
+
+    body.innerHTML = html;
+
+  }catch(err){
+
+    console.error(err);
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="8">Lỗi tải lịch sử</td>
+      </tr>
+    `;
+
+  }
 
 };
+
 </script>
 
 </body>
