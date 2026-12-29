@@ -1,478 +1,359 @@
+
+import { db, FieldValue } from "./firebase-init.js";
+
 // ============================
 // MEMBER SYSTEM
 // ============================
 
-import {
-    collection,
-    addDoc,
-    getDocs,
-    doc,
-    updateDoc,
-    deleteDoc,
-    getDoc,
-    query,
-    where,
-    orderBy,
-    serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Lấy email đã liên kết với số điện thoại
+async function getMemberEmail(phone) {
+    const snap = await db.collection("phoneAccounts")
+        .doc(String(phone))
+        .get();
 
-import { db } from "./firebase-init.js";
+    if (!snap.exists) return "";
+
+    return snap.data().email || "";
+}
 
 // ============================
 // CREATE MEMBER
 // ============================
 
-window.createMember = async function(){
+window.createMember = async function() {
+    const name = document.getElementById("memberName")?.value.trim();
+    const phone = document.getElementById("memberPhone")?.value.trim();
 
-    const name =
-        document.getElementById("memberName")
-        ?.value
-        .trim();
-
-    const phone =
-        document.getElementById("memberPhone")
-        ?.value
-        .trim();
-
-    if(!name || !phone){
-
+    if (!name || !phone) {
         alert("Nhập thiếu dữ liệu");
         return;
-
     }
 
-    try{
+    if (!/^(03|05|07|08|09)\d{8}$/.test(phone)) {
+        alert("Số điện thoại không hợp lệ");
+        return;
+    }
 
-        await addDoc(
-            collection(db,"members"),
-            {
-                name,
-                phone,
-                points:0,
-                totalSpent:0,
-                level:"Thường",
-                createdAt:serverTimestamp()
-            }
+    try {
+        const email = await getMemberEmail(phone);
+
+        await db.collection("members").add({
+            name,
+            phone,
+            email: email || "",
+            points: 0,
+            totalSpent: 0,
+            level: "Thường",
+            createdAt: FieldValue.serverTimestamp()
+        });
+
+        alert(
+            email
+                ? "Đã tạo member và liên kết email!"
+                : "Đã tạo member. Số điện thoại chưa có email liên kết."
         );
-
-        alert("Đã tạo member");
 
         loadMembers();
 
-    }catch(err){
-
-        console.log(err);
-
+    } catch (err) {
+        console.error(err);
+        alert("Lỗi tạo member: " + err.message);
     }
-
 };
 
 // ============================
 // LOAD MEMBERS
 // ============================
 
-window.loadMembers = async function(){
+window.loadMembers = async function() {
+    const tbody = document.getElementById("memberBody");
 
-    const tbody =
-        document.getElementById("memberBody");
+    if (!tbody) return;
 
-    if(!tbody) return;
-
-    try{
-
-        const snap =
-            await getDocs(
-                collection(db,"members")
-            );
+    try {
+        const snap = await db.collection("members").get();
 
         let html = "";
 
-        snap.forEach(docSnap=>{
-
-            const data =
-                docSnap.data();
+        snap.forEach(docSnap => {
+            const data = docSnap.data();
 
             html += `
                 <tr>
+                    <td>${docSnap.id}</td>
+
+                    <td>${data.name || "-"}</td>
+
+                    <td>${data.phone || "-"}</td>
+
+                    <td>${data.email || "Chưa liên kết"}</td>
+
+                    <td>${data.points || 0}</td>
+
+                    <td>${formatVND(data.totalSpent || 0)}</td>
+
+                    <td>${data.level || "Thường"}</td>
 
                     <td>
-                        ${docSnap.id}
+                        <button onclick="giftPoints('${docSnap.id}')">
+                            🎁 Tặng điểm
+                        </button>
+
+                        <button onclick="showMemberHistory('${docSnap.id}')">
+                            📜 Lịch sử
+                        </button>
+
+                        <button onclick="deleteMember('${docSnap.id}')">
+                            Xóa
+                        </button>
                     </td>
-
-                    <td>
-                        ${data.name || "-"}
-                    </td>
-
-                    <td>
-                        ${data.phone || "-"}
-                    </td>
-
-                    <td>
-                        ${data.points || 0}
-                    </td>
-
-                    <td>
-                        ${formatVND(
-                            data.totalSpent || 0
-                        )}
-                    </td>
-
-                    <td>
-                        ${data.level || "Thường"}
-                    </td>
-
-                  <td>
-
-    <button
-        onclick="giftPoints('${docSnap.id}')"
-    >
-        🎁 Tặng điểm
-    </button>
-        <button onclick="showMemberHistory('${docSnap.id}')">
-📜 Lịch sử
-</button>
-    <button
-        onclick="
-            deleteMember(
-                '${docSnap.id}'
-            )
-        "
-    >
-        Xóa
-    </button>
-
-</td>
-
                 </tr>
             `;
-
         });
 
-        if(!html){
-
+        if (!html) {
             html = `
                 <tr>
-                    <td
-                        colspan="7"
-                        style="
-                            text-align:center;
-                            padding:20px;
-                        "
-                    >
+                    <td colspan="8" style="text-align:center;padding:20px">
                         Chưa có member
                     </td>
                 </tr>
             `;
-
         }
 
         tbody.innerHTML = html;
 
-    }catch(err){
-
-       
-
+    } catch (err) {
+        console.error("Lỗi tải member:", err);
     }
-
 };
 
 // ============================
 // DELETE MEMBER
 // ============================
 
-window.deleteMember = async function(id){
+window.deleteMember = async function(id) {
+    if (!confirm("Xóa member?")) return;
 
-    const ok =
-        confirm("Xóa member?");
-
-    if(!ok) return;
-
-    try{
-
-        await deleteDoc(
-            doc(db,"members",id)
-        );
-
+    try {
+        await db.collection("members").doc(id).delete();
         loadMembers();
-
-    }catch(err){
-
-        console.log(err);
-
+    } catch (err) {
+        console.error(err);
     }
-
 };
 
 // ============================
 // ADD POINTS
 // ============================
 
-window.addPointsToMember =
-async function(memberId,orderTotal){
+window.addPointsToMember = async function(memberId, orderTotal) {
+    try {
+        const ref = db.collection("members").doc(memberId);
+        const snap = await ref.get();
 
-    try{
+        if (!snap.exists) return;
 
-        const ref =
-            doc(db,"members",memberId);
+        const data = snap.data();
 
-        const snap =
-            await getDoc(ref);
+        const oldPoints = Number(data.points || 0);
+        const oldSpent = Number(data.totalSpent || 0);
 
-        if(!snap.exists()) return;
+        const addPoints = Math.floor(orderTotal / 10000);
 
-        const data =
-            snap.data();
+        const newSpent = oldSpent + orderTotal;
+        const newPoints = oldPoints + addPoints;
 
-        const oldPoints =
-            Number(data.points || 0);
-
-        const oldSpent =
-            Number(data.totalSpent || 0);
-
-        // 10k = 1 point
-        const addPoints =
-            Math.floor(
-                orderTotal / 10000
-            );
-
-        const newPoints =
-            oldPoints + addPoints;
-
-        const newSpent =
-            oldSpent + orderTotal;
-
-        // LEVEL
         let level = "Thường";
 
-        if(newSpent >= 5000000){
-
+        if (newSpent >= 5000000) {
             level = "Kim Cương";
-
-        }else if(newSpent >= 2000000){
-
+        } else if (newSpent >= 2000000) {
             level = "Vàng";
-
-        }else if(newSpent >= 500000){
-
+        } else if (newSpent >= 500000) {
             level = "Bạc";
-
         }
 
-        await updateDoc(
-            ref,
-            {
-                points:newPoints,
-                totalSpent:newSpent,
-                level
-            }
-        );
+        await ref.update({
+            points: newPoints,
+            totalSpent: newSpent,
+            level
+        });
 
-    }catch(err){
-
-        console.log(err);
-
+    } catch (err) {
+        console.error(err);
     }
-
 };
 
 // ============================
 // FIND MEMBER BY PHONE
 // ============================
 
-window.findMemberByPhone =
-async function(phone){
+window.findMemberByPhone = async function(phone) {
+    try {
+        const snap = await db.collection("members")
+            .where("phone", "==", String(phone))
+            .limit(1)
+            .get();
 
-    try{
+        if (snap.empty) return null;
 
-        const snap =
-            await getDocs(
-                collection(db,"members")
-            );
+        const docSnap = snap.docs[0];
 
-        let found = null;
+        return {
+            id: docSnap.id,
+            ...docSnap.data()
+        };
 
-        snap.forEach(docSnap=>{
-
-            const data =
-                docSnap.data();
-
-            if(
-                String(data.phone)
-                ===
-                String(phone)
-            ){
-
-                found = {
-                    id:docSnap.id,
-                    ...data
-                };
-
-            }
-
-        });
-
-        return found;
-
-    }catch(err){
-
-        console.log(err);
+    } catch (err) {
+        console.error(err);
         return null;
-
     }
-
 };
-// ==========================
+
+// ============================
 // SWITCH TAB
-// ==========================
+// ============================
 
-const memberRadio =
-    document.querySelector(
-        'input[value="member"]'
-    );
+const memberRadio = document.querySelector(
+    'input[value="member"]'
+);
 
-const memberSection =
-    document.getElementById(
-        "memberSection"
-    );
+const memberSection = document.getElementById("memberSection");
 
-if(memberRadio){
-
-    memberRadio.addEventListener(
-        "change",
-        ()=>{
-
-            if(memberRadio.checked){
-
-                memberSection.style.display =
-                    "block";
-
-                loadMembers();
-
-            }
-
+if (memberRadio) {
+    memberRadio.addEventListener("change", () => {
+        if (memberRadio.checked) {
+            memberSection.style.display = "block";
+            loadMembers();
         }
-    );
-
+    });
 }
+
 // ============================
 // GIFT POINTS
 // ============================
 
-window.giftPoints = async function(memberId){
-
+window.giftPoints = async function(memberId) {
     const input = prompt("Nhập số điểm muốn tặng:");
 
-    if(input === null) return;
+    if (input === null) return;
 
     const points = Number(input);
 
-    if(isNaN(points) || points <= 0){
-
+    if (!Number.isFinite(points) || points <= 0) {
         alert("Điểm không hợp lệ");
         return;
-
     }
 
-    try{
+    try {
+        const ref = db.collection("members").doc(memberId);
+        const snap = await ref.get();
 
-        const ref = doc(db,"members",memberId);
-
-        const snap = await getDoc(ref);
-
-        if(!snap.exists()) return;
+        if (!snap.exists) return;
 
         const data = snap.data();
 
-        await updateDoc(ref,{
-            points:Number(data.points || 0) + points
+        await ref.update({
+            points: Number(data.points || 0) + points
         });
 
-        await addDoc(collection(db,"member_history"),{
+        await db.collection("member_history").add({
             memberId,
-            type:"gift_points",
+            type: "gift_points",
             points,
-            createdAt:serverTimestamp()
+            createdAt: FieldValue.serverTimestamp()
         });
 
         alert("Đã tặng " + points + " điểm");
 
         loadMembers();
 
-    }catch(err){
-
-        console.log(err);
+    } catch (err) {
+        console.error(err);
         alert("Lỗi tặng điểm");
-
     }
-
 };
-window.showMemberHistory = async function(memberId){
 
+// ============================
+// MEMBER HISTORY
+// ============================
+
+window.showMemberHistory = async function(memberId) {
     const box = document.getElementById("memberHistoryBox");
     const tbody = document.getElementById("memberHistoryBody");
 
-    if(!box || !tbody) return;
+    if (!box || !tbody) return;
 
     box.style.display = "block";
+    tbody.innerHTML = "<tr><td colspan='8'>Đang tải...</td></tr>";
 
-    tbody.innerHTML =
-    "<tr><td colspan='8'>Đang tải...</td></tr>";
+    try {
+        const snap = await db.collection("member_history")
+            .where("memberId", "==", memberId)
+            .orderBy("createdAt", "desc")
+            .get();
 
-    const q = query(
-        collection(db,"member_history"),
-        where("memberId","==",memberId),
-        orderBy("createdAt","desc")
-    );
+        let html = "";
 
-    const snap = await getDocs(q);
+        snap.forEach(docSnap => {
+            const h = docSnap.data();
 
-    let html="";
+            const date = h.createdAt?.toDate
+                ? h.createdAt.toDate().toLocaleString("vi-VN")
+                : "-";
 
-    snap.forEach(docSnap=>{
+            html += `
+                <tr>
+                    <td>${date}</td>
+                    <td>${h.type || "-"}</td>
+                    <td>${formatVND(h.subtotal || h.total || 0)}</td>
+                    <td>${h.usedPoints || 0}</td>
+                    <td>${formatVND(h.discountAmount || 0)}</td>
+                    <td>${formatVND(h.total || 0)}</td>
+                    <td>${h.earnPoints || 0}</td>
+                    <td>${h.points || 0}</td>
+                </tr>
+            `;
+        });
 
-        const h=docSnap.data();
+        tbody.innerHTML = html ||
+            "<tr><td colspan='8'>Chưa có lịch sử</td></tr>";
 
-        html+=`
-        <tr>
-
-       <td>${
-h.createdAt
-? new Date(
-    h.createdAt.seconds
-      ? h.createdAt.seconds * 1000
-      : h.createdAt
-  ).toLocaleString("vi-VN")
-: "-"
-}</td>
-
-     <td>
-${h.type || "-"}
-</td>
-
-      <td>${formatVND(h.subtotal || h.total || 0)}</td>
-
-<td>${h.usedPoints || 0}</td>
-
-<td>${formatVND(h.discountAmount || 0)}</td>
-
-<td>${formatVND(h.total || 0)}</td>
-
-<td>${h.earnPoints || 0}</td>
-
-<td>${h.points || 0}</td>
-        </tr>
-        `;
-    });
-
-    if(!html){
-
-        html="<tr><td colspan='8'>Chưa có lịch sử</td></tr>";
-
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML =
+            "<tr><td colspan='8'>Không tải được lịch sử</td></tr>";
     }
+};
 
-    tbody.innerHTML=html;
+// ============================
+// SYNC EMAIL TO MEMBER
+// ============================
 
-    document.getElementById("memberHistoryBox").style.display="block";
+window.syncMemberEmail = async function(phone, email) {
+    if (!phone || !email) return;
 
+    try {
+        const snap = await db.collection("members")
+            .where("phone", "==", String(phone))
+            .get();
+
+        const batch = db.batch();
+
+        snap.forEach(docSnap => {
+            batch.update(docSnap.ref, {
+                email: email
+            });
+        });
+
+        if (!snap.empty) {
+            await batch.commit();
+        }
+
+        loadMembers();
+
+    } catch (err) {
+        console.error("Lỗi đồng bộ email member:", err);
+    }
 };
