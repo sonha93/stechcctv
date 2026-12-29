@@ -140,107 +140,37 @@ th{
 
 <script type="module">
 
-import { db, app } from "./firebase-init.js";
-
+import { db } from "./firebase-init.js";
 
 let allMembers = [];
-// ============================
-// ĐỒNG BỘ EMAIL FIRESTORE
-// ============================
 
-async function syncMemberEmails() {
-
-    try {
-
-        // Lấy toàn bộ member
-        const membersSnap = await db
-            .collection("members")
-            .get();
-
-        for (const memberDoc of membersSnap.docs) {
-
-            const member = memberDoc.data();
-
-            if (!member.phone) continue;
-
-            // Tìm user theo số điện thoại trong FIRESTORE
-            const userSnap = await db
-                .collection("users")
-                .where("phone", "==", String(member.phone))
-                .limit(1)
-                .get();
-
-            if (userSnap.empty) continue;
-
-            const userData = userSnap.docs[0].data();
-
-            const email = userData.email || "";
-            const uid = userSnap.docs[0].id;
-
-            if (!email) continue;
-
-            // Đồng bộ vào member
-            if (
-                member.email !== email ||
-                member.uid !== uid
-            ) {
-
-                await memberDoc.ref.update({
-
-                    email: email,
-                    uid: uid
-
-                });
-
-                console.log(
-                    "Đã liên kết:",
-                    member.phone,
-                    email
-                );
-
-            }
-
-        }
-
-        console.log("Đồng bộ email hoàn tất");
-
-    } catch (err) {
-
-        console.error("Lỗi đồng bộ email:", err);
-
-        throw err;
-
-    }
-
-}
 // ============================
 // LOAD MEMBERS
 // ============================
 
 async function loadMembers(){
 
-    try {
+  try{
 
-        // Đồng bộ email trước
-        await syncMemberEmails();
+    const snap = await db
+      .collection("members")
+      .get();
 
-        // Tải lại dữ liệu member
-        const snap = await db
-            .collection("members")
-            .get();
+    allMembers = snap.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
 
-        allMembers = snap.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
+    renderMembers();
 
-        renderMembers();
+  }catch(err){
 
-    } catch(err) {
+    console.error("Lỗi tải member:",err);
 
-        console.error("Lỗi tải member:", err);
+    document.getElementById("memberBody").innerHTML =
+      `<tr><td colspan="7">Lỗi tải dữ liệu</td></tr>`;
 
-    }
+  }
 
 }
 
