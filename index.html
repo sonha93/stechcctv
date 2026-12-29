@@ -1370,33 +1370,38 @@ body{
 
 </footer>
 
-<!-- POPUP LOGIN / REGISTER -->
+
+<!-- POPUP ĐĂNG NHẬP OTP -->
 
 <div id="authModal">
 
   <div class="auth-content">
 
-    <h2>
-      Đăng ký / Đăng nhập
-    </h2>
+    <h2>Đăng nhập bằng số điện thoại</h2>
 
     <input
-    type="email"
-    id="authEmail"
-    placeholder="Email">
+      type="tel"
+      id="authPhone"
+      maxlength="10"
+      inputmode="numeric"
+      placeholder="Nhập số điện thoại">
 
-    <input
-    type="password"
-    id="authPassword"
-    placeholder="Mật khẩu">
-
-    <button id="authRegisterBtn">
-      Đăng ký
+    <button id="sendOtpBtn">
+      Gửi mã OTP
     </button>
+
+    <input
+      type="text"
+      id="authOtp"
+      maxlength="6"
+      inputmode="numeric"
+      placeholder="Nhập mã OTP">
 
     <button id="authLoginBtn">
-      Đăng nhập
+      Xác nhận đăng nhập
     </button>
+
+    <div id="recaptcha-container"></div>
 
     <button id="closeAuth">
       Đóng
@@ -1407,6 +1412,7 @@ body{
   </div>
 
 </div>
+
 
 <script>
 
