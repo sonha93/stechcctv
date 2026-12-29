@@ -140,37 +140,115 @@ th{
 
 <script type="module">
 
-import { db } from "./firebase-init.js";
+import { db, app } from "./firebase-init.js";
+
+import {
+    getDatabase,
+    ref,
+    get,
+    query,
+    orderByChild,
+    equalTo
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 let allMembers = [];
+// ============================
+// ĐỒNG BỘ EMAIL TỪ REALTIME DATABASE
+// ============================
 
+async function syncMemberEmails() {
+
+    const rtdb = getDatabase(app);
+
+    try {
+
+        const membersSnap = await db
+            .collection("members")
+            .get();
+
+        for (const memberDoc of membersSnap.docs) {
+
+            const member = memberDoc.data();
+
+            if (!member.phone) continue;
+
+            // Tìm user theo số điện thoại
+            const userQuery = query(
+                ref(rtdb, "users"),
+                orderByChild("phone"),
+                equalTo(String(member.phone))
+            );
+
+            const userSnap = await get(userQuery);
+
+            if (!userSnap.exists()) continue;
+
+            let email = "";
+
+            userSnap.forEach(user => {
+
+                const userData = user.val();
+
+                if (userData.email) {
+                    email = userData.email;
+                }
+
+            });
+
+            // Cập nhật email vào Firestore
+            if (email && email !== member.email) {
+
+                await memberDoc.ref.update({
+                    email: email
+                });
+
+                console.log(
+                    "Đã đồng bộ:",
+                    member.phone,
+                    email
+                );
+
+            }
+
+        }
+
+        console.log("Hoàn tất đồng bộ email MEMBER");
+
+    } catch (err) {
+
+        console.error("Lỗi đồng bộ email:", err);
+
+    }
+
+}
 // ============================
 // LOAD MEMBERS
 // ============================
 
 async function loadMembers(){
 
-  try{
+    try {
 
-    const snap = await db
-      .collection("members")
-      .get();
+        // Đồng bộ email trước
+        await syncMemberEmails();
 
-    allMembers = snap.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
+        // Tải lại dữ liệu member
+        const snap = await db
+            .collection("members")
+            .get();
 
-    renderMembers();
+        allMembers = snap.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
 
-  }catch(err){
+        renderMembers();
 
-    console.error("Lỗi tải member:",err);
+    } catch(err) {
 
-    document.getElementById("memberBody").innerHTML =
-      `<tr><td colspan="7">Lỗi tải dữ liệu</td></tr>`;
+        console.error("Lỗi tải member:", err);
 
-  }
+    }
 
 }
 
