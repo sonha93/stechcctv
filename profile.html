@@ -1214,7 +1214,16 @@ notificationList.onclick = async (e) => {
 
     userEmail.innerText = currentUser.email;
     userCreatedAt.innerText = new Date(currentUser.metadata.creationTime).toLocaleDateString();
+// LƯU EMAIL VÀO FIRESTORE USERS
+await firebase.firestore()
+    .collection("users")
+    .doc(currentUser.uid)
+    .set({
 
+        email: currentUser.email || "",
+        uid: currentUser.uid
+
+    }, { merge: true });
   firebase.firestore()
   .collection("users")
   .doc(uidToLoad)
