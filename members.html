@@ -142,26 +142,17 @@ th{
 
 import { db, app } from "./firebase-init.js";
 
-import {
-    getDatabase,
-    ref,
-    get,
-    query,
-    orderByChild,
-    equalTo
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 let allMembers = [];
 // ============================
-// ĐỒNG BỘ EMAIL TỪ REALTIME DATABASE
+// ĐỒNG BỘ EMAIL FIRESTORE
 // ============================
 
 async function syncMemberEmails() {
 
-    const rtdb = getDatabase(app);
-
     try {
 
+        // Lấy toàn bộ member
         const membersSnap = await db
             .collection("members")
             .get();
@@ -172,38 +163,37 @@ async function syncMemberEmails() {
 
             if (!member.phone) continue;
 
-            // Tìm user theo số điện thoại
-            const userQuery = query(
-                ref(rtdb, "users"),
-                orderByChild("phone"),
-                equalTo(String(member.phone))
-            );
+            // Tìm user theo số điện thoại trong FIRESTORE
+            const userSnap = await db
+                .collection("users")
+                .where("phone", "==", String(member.phone))
+                .limit(1)
+                .get();
 
-            const userSnap = await get(userQuery);
+            if (userSnap.empty) continue;
 
-            if (!userSnap.exists()) continue;
+            const userData = userSnap.docs[0].data();
 
-            let email = "";
+            const email = userData.email || "";
+            const uid = userSnap.docs[0].id;
 
-            userSnap.forEach(user => {
+            if (!email) continue;
 
-                const userData = user.val();
-
-                if (userData.email) {
-                    email = userData.email;
-                }
-
-            });
-
-            // Cập nhật email vào Firestore
-            if (email && email !== member.email) {
+            // Đồng bộ vào member
+            if (
+                member.email !== email ||
+                member.uid !== uid
+            ) {
 
                 await memberDoc.ref.update({
-                    email: email
+
+                    email: email,
+                    uid: uid
+
                 });
 
                 console.log(
-                    "Đã đồng bộ:",
+                    "Đã liên kết:",
                     member.phone,
                     email
                 );
@@ -212,11 +202,13 @@ async function syncMemberEmails() {
 
         }
 
-        console.log("Hoàn tất đồng bộ email MEMBER");
+        console.log("Đồng bộ email hoàn tất");
 
     } catch (err) {
 
         console.error("Lỗi đồng bộ email:", err);
+
+        throw err;
 
     }
 
