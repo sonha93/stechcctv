@@ -411,7 +411,15 @@ window.showHistory = async function(memberId){
 
           <td>${date.toLocaleString("vi-VN")}</td>
 
-          <td>${h.type || "-"}</td>
+  <td>
+    ${
+        h.type === "return"
+            ? "return"
+            : h.type === "purchase"
+            ? "purchase"
+            : h.type || "-"
+    }
+</td>
 
           <td>${products || "-"}</td>
 
