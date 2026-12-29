@@ -215,10 +215,9 @@ function renderMembers(){
 
         <td>${m.email || "Chưa liên kết"}</td>
 
-       <td>
-  ${Number(m.points || 0).toLocaleString("vi-VN")} điểm
-  (${(Number(m.points || 0) * 1000).toLocaleString("vi-VN")}đ)
-</td>
+        <td>
+          ${(Number(m.points || 0) * 100).toLocaleString("vi-VN")}đ
+        </td>
 
         <td>
           ${Number(m.totalSpent || 0).toLocaleString("vi-VN")}đ
