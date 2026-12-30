@@ -131,10 +131,17 @@ async function initProfilePage() {
         document.getElementById("profileJoinDate").value =
             staffData.joinDate || "";
 
-        if (name) {
-            document.getElementById("profileAvatar").src =
-                `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0ea5e9&color=fff&size=200`;
-        }
+        // LẤY AVATAR ĐÃ UPLOAD TỪ TRANG THÔNG TIN CÁ NHÂN
+const profileAvatar = document.getElementById("profileAvatar");
+
+profileAvatar.src = profileData.avatar ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=0ea5e9&color=fff&size=200`;
+
+// Nếu ảnh lỗi thì dùng avatar mặc định
+profileAvatar.onerror = function() {
+    this.onerror = null;
+    this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "User")}&background=0ea5e9&color=fff&size=200`;
+};
 
         document.getElementById("saveProfileBtn")
             .addEventListener("click", saveProfile);
