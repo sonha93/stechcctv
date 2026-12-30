@@ -1253,6 +1253,57 @@ onclick="likeReviewReply('${r.id}', ${index})">
 👍 ${rep.likes || 0}
 </span>
 
+<span
+style="cursor:pointer;color:#666;"
+onclick="toggleNestedReply('review-${r.id}-${index}')">
+Trả lời
+</span>
+
+</div>
+
+<div
+id="nestedBox-review-${r.id}-${index}"
+style="display:none;margin:10px 0 0 18px;"
+>
+<textarea
+id="nestedInput-review-${r.id}-${index}"
+placeholder="Nhập câu trả lời..."
+style="width:100%;min-height:60px;"
+></textarea>
+
+<button
+class="reply-send-btn"
+onclick="replyToReviewReply('${r.id}',${index})">
+Gửi
+</button>
+</div>
+
+${(rep.nestedReplies || []).map((child,childIndex)=>`
+
+<div style="
+margin:10px 0 0 25px;
+padding:10px;
+background:#f5f8f8;
+border-radius:10px;
+border-left:3px solid #00b894;
+">
+
+<b style="color:#00a884;">
+↳ ${child.name || "Khách hàng"}
+</b>
+
+<div style="margin-top:5px;">
+${child.content}
+</div>
+
+<div style="margin-top:6px;color:#888;">
+${child.createdAt ? timeAgo({toMillis:()=>child.createdAt}) : ""}
+</div>
+
+</div>
+
+`).join("")}
+
 </div>
 </div>
 
@@ -1598,6 +1649,59 @@ onclick="likeCommentReply('${c.id}', ${index})">
 👍 ${rep.likes || 0}
 </span>
 
+<span
+style="cursor:pointer;color:#666;"
+onclick="toggleNestedReply('comment-${c.id}-${index}')">
+Trả lời
+</span>
+
+</div>
+
+<div
+id="nestedBox-comment-${c.id}-${index}"
+style="display:none;margin:10px 0 0 18px;"
+>
+
+<textarea
+id="nestedInput-comment-${c.id}-${index}"
+placeholder="Nhập câu trả lời..."
+style="width:100%;min-height:60px;"
+></textarea>
+
+<button
+class="reply-send-btn"
+onclick="replyToCommentReply('${c.id}',${index})">
+Gửi
+</button>
+
+</div>
+
+${(rep.nestedReplies || []).map(child=>`
+
+<div style="
+margin:10px 0 0 25px;
+padding:10px;
+background:#f5f8f8;
+border-radius:10px;
+border-left:3px solid #00b894;
+">
+
+<b style="color:#00a884;">
+↳ ${child.name || "Khách hàng"}
+</b>
+
+<div style="margin-top:5px;">
+${child.content}
+</div>
+
+<div style="margin-top:6px;color:#888;">
+${child.createdAt ? timeAgo({toMillis:()=>child.createdAt}) : ""}
+</div>
+
+</div>
+
+`).join("")}
+
 </div>
 
 </div>
@@ -1728,7 +1832,29 @@ window.replyReview = async function(id){
     }
 
 };
+window.toggleNestedReply = function(id){
 
+    const box = document.getElementById(`nestedBox-${id}`);
+
+    if(!box) return;
+
+    box.style.display =
+        box.style.display === "none"
+        ? "block"
+        : "none";
+
+};window.toggleNestedReply = function(id){
+
+    const box = document.getElementById(`nestedBox-${id}`);
+
+    if(!box) return;
+
+    box.style.display =
+        box.style.display === "none"
+        ? "block"
+        : "none";
+
+};
 window.likeReview =
 async function(id){
 
@@ -2049,4 +2175,138 @@ window.likeCommentReply = async function(commentId, index){
   });
 
   loadComments();
+};
+window.replyToReviewReply = async function(id,index){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        showToast("Đăng nhập trước");
+        return;
+    }
+
+    const input = document.getElementById(
+        `nestedInput-review-${id}-${index}`
+    );
+
+    const content = input.value.trim();
+
+    if(!content) return;
+
+    try{
+
+        const userDoc = await getDoc(doc(db,"users",user.uid));
+
+        const userData = userDoc.exists()
+            ? userDoc.data()
+            : {};
+
+        const reviewRef = doc(db,"reviews",id);
+
+        const snap = await getDoc(reviewRef);
+
+        if(!snap.exists()) return;
+
+        const replies = snap.data().replies || [];
+
+        if(!replies[index]) return;
+
+        replies[index].nestedReplies =
+            replies[index].nestedReplies || [];
+
+        replies[index].nestedReplies.push({
+
+            uid:user.uid,
+
+            name:userData.name || user.displayName || user.email || "Khách hàng",
+
+            content:content,
+
+            createdAt:Date.now()
+
+        });
+
+        await updateDoc(reviewRef,{
+            replies:replies
+        });
+
+        showToast("Đã gửi trả lời");
+
+        loadReviews();
+
+    }catch(err){
+
+        console.error(err);
+
+        showToast("Lỗi gửi trả lời");
+
+    }
+
+};
+window.replyToCommentReply = async function(id,index){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        showToast("Đăng nhập trước");
+        return;
+    }
+
+    const input = document.getElementById(
+        `nestedInput-comment-${id}-${index}`
+    );
+
+    const content = input.value.trim();
+
+    if(!content) return;
+
+    try{
+
+        const userDoc = await getDoc(doc(db,"users",user.uid));
+
+        const userData = userDoc.exists()
+            ? userDoc.data()
+            : {};
+
+        const commentRef = doc(db,"comments",id);
+
+        const snap = await getDoc(commentRef);
+
+        if(!snap.exists()) return;
+
+        const replies = snap.data().replies || [];
+
+        if(!replies[index]) return;
+
+        replies[index].nestedReplies =
+            replies[index].nestedReplies || [];
+
+        replies[index].nestedReplies.push({
+
+            uid:user.uid,
+
+            name:userData.name || user.displayName || user.email || "Khách hàng",
+
+            content:content,
+
+            createdAt:Date.now()
+
+        });
+
+        await updateDoc(commentRef,{
+            replies:replies
+        });
+
+        showToast("Đã gửi trả lời");
+
+        loadComments();
+
+    }catch(err){
+
+        console.error(err);
+
+        showToast("Lỗi gửi trả lời");
+
+    }
+
 };
