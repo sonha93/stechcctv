@@ -26,10 +26,7 @@ const orderSnap = await db.collection("orders")
     .get();
 
 // Lấy mã đơn hàng
-const orderIds = orderSnap.docs.map(doc => {
-    const data = doc.data();
-    return data.orderId || data.code || doc.id;
-});
+const orderIds = orderSnap.docs.map(doc => doc.id);
 
 // Tạo Member và gán mã đơn hàng cũ
 await db.collection("members").add({
