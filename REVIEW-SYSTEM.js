@@ -48,27 +48,33 @@ document.getElementById("commentList");
 let formRating = 5;
 let previewRating = 5;
 let currentFilter = "all";
-async function uploadToCloudinary(file,type="image"){
+async function uploadToCloudinary(file, type = "image") {
 
-const formData = new FormData();
+  const formData = new FormData();
 
-formData.append("file",file);
-formData.append("upload_preset","stech_upload");
+  formData.append("file", file);
+  formData.append("upload_preset", "ml_default");
 
-const endpoint =
-type === "video"
-? "https://api.cloudinary.com/v1_1/dmz9gpp1b/video/upload"
-: "https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload";
+  const endpoint =
+    type === "video"
+      ? "https://api.cloudinary.com/v1_1/dbgp7ffth/video/upload"
+      : "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload";
 
-const res = await fetch(endpoint,{
-method:"POST",
-body:formData
-});
+  const res = await fetch(endpoint, {
+    method: "POST",
+    body: formData
+  });
 
-const data = await res.json();
+  const data = await res.json();
 
-return data.secure_url;
+  if (!res.ok || !data.secure_url) {
+    console.error("Cloudinary upload error:", data);
+    throw new Error(
+      data.error?.message || "Upload Cloudinary thất bại"
+    );
+  }
 
+  return data.secure_url;
 }
 async function hasPurchased(uid){
 
