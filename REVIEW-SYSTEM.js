@@ -48,28 +48,40 @@ document.getElementById("commentList");
 let formRating = 5;
 let previewRating = 5;
 let currentFilter = "all";
-async function uploadToCloudinary(file,type="image"){
+```js
+async function uploadToCloudinary(file, type = "image") {
 
-const formData = new FormData();
+  if (!file) {
+    throw new Error("Chưa chọn file");
+  }
 
-formData.append("file",file);
-formData.append("upload_preset","stech_upload");
+  const formData = new FormData();
 
-const endpoint =
-type === "video"
-? "https://api.cloudinary.com/v1_1/dmz9gpp1b/video/upload"
-: "https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload";
+  formData.append("file", file);
+  formData.append("upload_preset", "ml_default");
 
-const res = await fetch(endpoint,{
-method:"POST",
-body:formData
-});
+  const endpoint =
+    type === "video"
+      ? "https://api.cloudinary.com/v1_1/dbgp7ffth/video/upload"
+      : "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload";
 
-const data = await res.json();
+  const res = await fetch(endpoint, {
+    method: "POST",
+    body: formData
+  });
 
-return data.secure_url;
+  const data = await res.json();
 
+  if (!res.ok || !data.secure_url) {
+    console.error("Cloudinary upload lỗi:", data);
+    throw new Error(
+      data.error?.message || "Không thể tải file lên Cloudinary"
+    );
+  }
+
+  return data.secure_url;
 }
+
 async function hasPurchased(uid){
 
 const orders = await getDocs(
