@@ -20,32 +20,30 @@ async function getMemberEmail(phone) {
 // CREATE MEMBER
 // ============================
 
-window.createMember = async function() {
-    const name = document.getElementById("memberName")?.value.trim();
-    const phone = document.getElementById("memberPhone")?.value.trim();
+// Tìm tất cả đơn hàng cũ theo số điện thoại
+const orderSnap = await db.collection("orders")
+    .where("phone", "==", phone)
+    .get();
 
-    if (!name || !phone) {
-        alert("Nhập thiếu dữ liệu");
-        return;
-    }
+// Lấy mã đơn hàng
+const orderIds = orderSnap.docs.map(doc => {
+    const data = doc.data();
+    return data.orderId || data.code || doc.id;
+});
 
-    if (!/^(03|05|07|08|09)\d{8}$/.test(phone)) {
-        alert("Số điện thoại không hợp lệ");
-        return;
-    }
+// Tạo Member và gán mã đơn hàng cũ
+await db.collection("members").add({
+    name,
+    phone,
+    email: email || "",
+    points: 0,
+    totalSpent: 0,
+    level: "Thường",
 
-    try {
-        const email = await getMemberEmail(phone);
+    orderIds: [...new Set(orderIds)],
 
-        await db.collection("members").add({
-            name,
-            phone,
-            email: email || "",
-            points: 0,
-            totalSpent: 0,
-            level: "Thường",
-            createdAt: FieldValue.serverTimestamp()
-        });
+    createdAt: FieldValue.serverTimestamp()
+});
 
         alert(
             email
