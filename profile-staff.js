@@ -40,12 +40,12 @@ export function loadProfilePage() {
 
                 <div class="profile-group">
                     <label>Số điện thoại</label>
-                    <input type="text" id="profilePhone">
+                    <input type="tel" id="profilePhone" required>
                 </div>
 
                 <div class="profile-group">
                     <label>Ngày sinh</label>
-                    <input type="date" id="profileBirthday">
+                   <input type="date" id="profileBirthday" required>
                 </div>
 
                 <div class="profile-group">
@@ -82,19 +82,19 @@ export function loadProfilePage() {
 
 async function initProfilePage() {
 
-    const user = firebase.auth().currentUser;
+    const user = auth.currentUser;
 
     if (!user) return;
 
-const snap = await firebase
-    .database()
-    .ref(user.uid)
-    .once("value");
+    const snap = await firebase
+        .database()
+        .ref(user.uid)
+        .once("value");
 
     const data = snap.val() || {};
 
-   document.getElementById("profileTitle").textContent =
-    data.name || "Chưa cập nhật";
+    document.getElementById("profileTitle").textContent =
+        data.name || "Chưa cập nhật";
 
     document.getElementById("profilePositionBadge").textContent =
         data.position || "Nhân viên";
@@ -105,9 +105,11 @@ const snap = await firebase
     document.getElementById("profileEmail").value =
         user.email || "";
 
+    // LẤY SỐ ĐIỆN THOẠI TỪ HỒ SƠ
     document.getElementById("profilePhone").value =
         data.phone || "";
 
+    // LẤY NGÀY SINH TỪ HỒ SƠ
     document.getElementById("profileBirthday").value =
         data.birthday || "";
 
@@ -118,10 +120,8 @@ const snap = await firebase
         data.joinDate || "";
 
     if (data.name) {
-
         document.getElementById("profileAvatar").src =
             `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0ea5e9&color=fff&size=200`;
-
     }
 
     document.getElementById("saveProfileBtn")
@@ -134,9 +134,12 @@ const snap = await firebase
 
 async function saveProfile() {
 
-    const user = firebase.auth().currentUser;
+    const user = auth.currentUser;
 
-    if (!user) return;
+    if (!user) {
+        alert("Vui lòng đăng nhập lại!");
+        return;
+    }
 
     const name =
         document.getElementById("profileName").value.trim();
@@ -147,21 +150,33 @@ async function saveProfile() {
     const birthday =
         document.getElementById("profileBirthday").value;
 
-   await firebase
-    .database()
-    .ref(user.uid)
-    .update({
-        name,
-        phone,
-        birthday
-    });
+    // BẮT BUỘC CÓ SỐ ĐIỆN THOẠI VÀ NGÀY SINH
+    if (!phone) {
+        alert("Vui lòng nhập số điện thoại!");
+        document.getElementById("profilePhone").focus();
+        return;
+    }
+
+    if (!birthday) {
+        alert("Vui lòng nhập ngày sinh!");
+        document.getElementById("profileBirthday").focus();
+        return;
+    }
+
+    await firebase
+        .database()
+        .ref(user.uid)
+        .update({
+            name,
+            phone,
+            birthday
+        });
 
     document.getElementById("profileTitle").textContent =
         name || "Chưa cập nhật";
 
     alert("Đã cập nhật thông tin");
 }
-
 // ============================
 // CSS
 // ============================
