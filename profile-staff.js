@@ -311,7 +311,7 @@ function injectProfileCSS() {
         flex-direction:column;
     }
 
-    .profile-group label{
+    .profile-group > label{
         font-weight:600;
         margin-bottom:8px;
     }
@@ -322,11 +322,44 @@ function injectProfileCSS() {
         border-radius:12px;
         padding:0 14px;
         font-size:15px;
+        box-sizing:border-box;
     }
 
     .profile-group input:focus{
         outline:none;
         border-color:#06b6d4;
+    }
+
+    /* GIỚI TÍNH */
+
+    .gender-options{
+        display:flex;
+        align-items:center;
+        gap:25px;
+        height:48px;
+        padding:0 14px;
+        border:1px solid #ddd;
+        border-radius:12px;
+        background:#fff;
+        box-sizing:border-box;
+    }
+
+    .gender-option{
+        display:flex;
+        align-items:center;
+        gap:8px;
+        cursor:pointer;
+        font-weight:500;
+        margin:0;
+    }
+
+    .gender-option input{
+        width:18px;
+        height:18px;
+        padding:0;
+        margin:0;
+        accent-color:#06b6d4;
+        cursor:pointer;
     }
 
     .profile-actions{
@@ -359,32 +392,7 @@ function injectProfileCSS() {
             width:100px;
             height:100px;
         }
-.gender-options {
-    display: flex;
-    align-items: center;
-    gap: 25px;
-    height: 48px;
-    padding: 0 14px;
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    background: #fff;
-}
 
-.gender-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    margin: 0;
-}
-
-.gender-option input {
-    width: 18px;
-    height: 18px;
-    accent-color: #06b6d4;
-    cursor: pointer;
-}
     }
 
     `;
