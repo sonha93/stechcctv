@@ -48,9 +48,6 @@ document.getElementById("commentList");
 let formRating = 5;
 let previewRating = 5;
 let currentFilter = "all";
-
-// Đơn hàng đang được dùng để đánh giá
-let activeReviewOrderId = null;
 async function uploadToCloudinary(file, type = "image") {
 
   const formData = new FormData();
@@ -426,152 +423,155 @@ star.onclick = () => {
 }
 async function submitReview(){
 
-    const user = auth.currentUser;
+const user = auth.currentUser;
 
-    if(!user){
-        showToast("Đăng nhập trước");
-        return;
-    }
+if(!user){
+    showToast("Đăng nhập trước");
+    return;
+}
 
-    const eligibleOrders =
-        await getEligibleReviewOrders(user.uid);
+const purchased = await hasPurchased(user.uid);
 
-    if(!eligibleOrders.length){
-        showToast("Bạn đã đánh giá hết các đơn hàng đã mua");
-        return;
-    }
+if(!purchased){
+    showToast("Bạn cần mua và hoàn thành đơn hàng trước khi đánh giá");
+    return;
+}
 
-    let selectedOrder = eligibleOrders.find(
-        order => order.orderId === activeReviewOrderId
-    );
+const oldReview =
+await getDocs(
 
-    if(!selectedOrder){
-        selectedOrder = eligibleOrders[0];
-    }
+query(
+collection(db,"reviews"),
+where("uid","==",user.uid),
+where("productId","==",productId)
+)
 
-    const orderId = selectedOrder.orderId;
+);
 
-    const userDoc = await getDoc(
-        doc(db,"users",user.uid)
-    );
+if(!oldReview.empty){
 
-    const userData = userDoc.exists()
-        ? userDoc.data()
-        : {};
+showToast("Bạn đã đánh giá rồi");
 
-    const content = document
-        .getElementById("reviewContent")
-        .value.trim();
+return;
 
-    if(!content){
-        showToast("Nhập nội dung");
-        return;
-    }
+}
+const userDoc = await getDoc(
+  doc(db,"users",user.uid)
+);
 
-    const imageFiles =
-        document.getElementById("reviewImages").files;
+const userData =
+  userDoc.exists()
+  ? userDoc.data()
+  : {};
 
-    let images = [];
 
-    for(const file of imageFiles){
 
-        const url = await uploadToCloudinary(file,"image");
 
-        images.push(url);
-    }
 
-    const videoFile =
-        document.getElementById("reviewVideo").files[0];
+const content =
+document
+.getElementById("reviewContent")
+.value
+.trim();
 
-    let video = "";
+if(!content){
 
-    if(videoFile){
+showToast("Nhập nội dung");
 
-        video = await uploadToCloudinary(videoFile,"video");
+return;
 
-    }
+}
+  const imageFiles =
+document
+.getElementById("reviewImages")
+.files;
 
-    // Kiểm tra trùng theo đơn hàng
-    const duplicate = await getDocs(
-        query(
-            collection(db,"reviews"),
-            where("uid","==",user.uid),
-            where("productId","==",productId),
-            where("orderId","==",orderId)
-        )
-    );
+let images=[];
 
-    if(!duplicate.empty){
+for(const file of imageFiles){
 
-        showToast("Đơn hàng này đã được đánh giá");
+const url =
+await uploadToCloudinary(
+file,
+"image"
+);
 
-        await loadReviews();
+images.push(url);
 
-        return;
-    }
+}
+  const videoFile =
+document
+.getElementById("reviewVideo")
+.files[0];
 
-    await addDoc(
-        collection(db,"reviews"),
-        {
-            orderId: orderId,
-            productId,
-            uid: user.uid,
+let video="";
 
-            userName:
-                userData.name ||
-                userData.displayName ||
-                user.displayName ||
-                user.email ||
-                "Khách hàng",
+if(videoFile){
 
-            avatar: userData.avatar || "",
+video =
+await uploadToCloudinary(
+videoFile,
+"video"
+);
 
-            position: userData.position || "",
+}
 
-            replies: [],
+await addDoc(
+collection(db,"reviews"),
+{
+  replies:[],
+  productId,
 
-            verified: true,
+  uid:user.uid,
 
-            content,
+  userName:
+  userData.name ||
+  userData.displayName ||
+  user.displayName ||
+  user.email ||
+  "Khách hàng",
+  
+  position: userData.position || "",
 
-            rating: formRating,
 
-            likes: 0,
 
-            likedBy: [],
+avatar:
+userData.avatar || "",
 
-            createdAt: serverTimestamp(),
+position:
+userData.position || "",
 
-            images,
+verified:purchased,
 
-            video
-        }
-    );
+content,
+rating: formRating,
+likes:0,
+likedBy:[],
+createdAt:serverTimestamp(),
+images:images,
+video:video,
+}
+);
+showToast("Cảm ơn bạn đã đánh giá sản phẩm");
 
-    showToast("Cảm ơn bạn đã đánh giá sản phẩm");
+document
+.getElementById("reviewContent")
+.value = "";
+previewRating = 5;
 
-    document.getElementById("reviewContent").value = "";
+document
+.querySelectorAll(".review-stars span")
+.forEach(s=>{
+s.style.color="#ffb400";
+});
 
-    document.getElementById("reviewImages").value = "";
+document.getElementById("reviewImages").value="";
+document.getElementById("reviewVideo").value="";
+loadReviews();
 
-    document.getElementById("reviewVideo").value = "";
-
-    document.getElementById("uploadPreview").innerHTML = "";
-
-    formRating = 5;
-
-    document.querySelectorAll(
-        "#reviewForm .review-stars span"
-    ).forEach(star=>{
-        star.style.color = "#ffb400";
-    });
-
-    activeReviewOrderId = null;
-
-    document.getElementById("reviewPopup").style.display = "none";
-
-    await loadReviews();
-
+document
+.getElementById("reviewPopup")
+.style.display = "none";
 }
 async function submitComment(){
 
@@ -784,22 +784,30 @@ const p2 = totalReview ? (count2*100/totalReview) : 0;
 const p1 = totalReview ? (count1*100/totalReview) : 0;
 const summary = reviewSummary;
 
-// KIỂM TRA QUYỀN ĐÁNH GIÁ THEO TỪNG ĐƠN HÀNG
-
+// KIỂM TRA QUYỀN ĐÁNH GIÁ
 let canReview = false;
 
 const currentUser = auth.currentUser;
 
 if(currentUser){
 
-    const eligibleOrders =
-        await getEligibleReviewOrders(currentUser.uid);
+    // Kiểm tra đã mua và đơn hàng hoàn thành
+    const purchased = await hasPurchased(currentUser.uid);
 
-    canReview = eligibleOrders.length > 0;
+    if(purchased){
 
-    activeReviewOrderId = canReview
-        ? eligibleOrders[0].orderId
-        : null;
+        // Kiểm tra đã đánh giá sản phẩm này chưa
+        const myReview = await getDocs(
+            query(
+                collection(db,"reviews"),
+                where("uid","==",currentUser.uid),
+                where("productId","==",productId)
+            )
+        );
+
+        canReview = myReview.empty;
+
+    }
 
 }
 
