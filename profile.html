@@ -1016,9 +1016,23 @@ avatarUpload.addEventListener("change", async (e) => {
 
         if (data.secure_url) {
 
-            /* hiện avatar mới */
-            avatarImg.src = data.secure_url;
+    // Hiển thị avatar mới
+    avatarImg.src = data.secure_url;
 
+    // Lưu avatar vào Firestore users
+    await firebase.firestore()
+        .collection("users")
+        .doc(currentUser.uid)
+        .set({
+            avatar: data.secure_url
+        }, { merge: true });
+
+    // Đồng bộ avatar vào Realtime Database nhân viên
+    await firebase.database()
+        .ref(currentUser.uid)
+        .update({
+            avatar: data.secure_url
+        });
             /* lưu firebase */
           await firebase.firestore()
   .collection("users")
