@@ -50,9 +50,19 @@ export function loadProfilePage() {
                 </div>
 
                 <div class="profile-group">
-                    <label>Chức vụ</label>
-                    <input type="text" id="profilePosition" disabled>
-                </div>
+    <label>Giới tính</label>
+    <div class="gender-options">
+        <label class="gender-option">
+            <input type="radio" name="profileGender" value="Nam">
+            <span>Nam</span>
+        </label>
+
+        <label class="gender-option">
+            <input type="radio" name="profileGender" value="Nữ">
+            <span>Nữ</span>
+        </label>
+    </div>
+</div>
 
                 <div class="profile-group">
                     <label>Ngày vào làm</label>
@@ -126,8 +136,16 @@ async function initProfilePage() {
         document.getElementById("profileBirthday").value =
             profileData.birthday || "";
 
-        document.getElementById("profilePosition").value =
-            staffData.position || "Nhân viên";
+        // Lấy giới tính đã lưu
+const savedGender = profileData.gender || "";
+
+document.querySelectorAll('input[name="profileGender"]').forEach(input => {
+    input.checked = input.value === savedGender;
+});
+
+// Hiển thị giới tính trên phần thông tin hồ sơ
+document.getElementById("profilePositionBadge").textContent =
+    savedGender ? `Giới tính: ${savedGender}` : "Chưa cập nhật giới tính";
 
         document.getElementById("profileJoinDate").value =
             staffData.joinDate || "";
@@ -156,6 +174,10 @@ profileAvatar.onerror = function() {
 // SAVE
 // ============================
 
+// ============================
+// SAVE
+// ============================
+
 async function saveProfile() {
     const user = auth.currentUser;
 
@@ -164,32 +186,42 @@ async function saveProfile() {
         return;
     }
 
-    const name =
-        document.getElementById("profileName").value.trim();
+    const name = document.getElementById("profileName").value.trim();
 
-    const phone =
-        document.getElementById("profilePhone").value.trim();
+    const phone = document.getElementById("profilePhone").value.trim();
 
-  // Không cho phép thay đổi ngày sinh
-const birthdayInput = document.getElementById("profileBirthday");
-birthdayInput.disabled = true;
+    // Không cho phép thay đổi ngày sinh
+    document.getElementById("profileBirthday").disabled = true;
 
-  if (!phone) {
-    alert("Vui lòng nhập số điện thoại!");
-    return;
-}
+    // Lấy giới tính được chọn
+    const genderInput = document.querySelector(
+        'input[name="profileGender"]:checked'
+    );
+
+    const gender = genderInput ? genderInput.value : "";
+
+    if (!phone) {
+        alert("Vui lòng nhập số điện thoại!");
+        return;
+    }
+
+    if (!gender) {
+        alert("Vui lòng chọn giới tính Nam hoặc Nữ!");
+        return;
+    }
 
     try {
-        // CẬP NHẬT CHUNG NGUỒN DỮ LIỆU VỚI TRANG HỒ SƠ THÀNH VIÊN
-      await db
-    .collection("users")
-    .doc(user.uid)
-    .set({
-        name,
-        phone
-    }, { merge: true });
+        // Cập nhật thông tin Firestore
+        await db
+            .collection("users")
+            .doc(user.uid)
+            .set({
+                name,
+                phone,
+                gender
+            }, { merge: true });
 
-        // Cập nhật tên nhân viên, giữ nguyên chức vụ và ngày vào làm
+        // Cập nhật tên nhân viên trong Realtime Database
         await firebase
             .database()
             .ref(user.uid)
@@ -197,8 +229,12 @@ birthdayInput.disabled = true;
                 name
             });
 
+        // Cập nhật giao diện
         document.getElementById("profileTitle").textContent =
             name || "Chưa cập nhật";
+
+        document.getElementById("profilePositionBadge").textContent =
+            `Giới tính: ${gender}`;
 
         alert("Đã cập nhật thông tin thành công!");
 
@@ -207,7 +243,6 @@ birthdayInput.disabled = true;
         alert("Cập nhật thất bại: " + error.message);
     }
 }
-
 // ============================
 // CSS
 // ============================
@@ -324,7 +359,32 @@ function injectProfileCSS() {
             width:100px;
             height:100px;
         }
+.gender-options {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+}
 
+.gender-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    margin: 0;
+}
+
+.gender-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: #06b6d4;
+    cursor: pointer;
+}
     }
 
     `;
