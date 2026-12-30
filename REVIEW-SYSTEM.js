@@ -1127,8 +1127,6 @@ Trả lời
 
 </div>
 <div
-
-<div
 id="replyBox-${r.id}"
 class="reply-box"
 style="display:none;"
@@ -1141,27 +1139,15 @@ style="display:none;"
 <span
 class="reply-close"
 onclick="toggleReply('${r.id}')"
->✕</span>
+>
+✕
+</span>
 </div>
 
 <textarea
 id="replyInput-${r.id}"
 placeholder="Nhập nội dung trả lời..."
 ></textarea>
-
-<label class="upload-review-btn">
-📷 Thêm ảnh trả lời
-<input
-type="file"
-id="replyImages-${r.id}"
-multiple
-accept="image/*"
-hidden
-onchange="previewReplyImages(this,'replyPreview-${r.id}')"
->
-</label>
-
-<div id="replyPreview-${r.id}"></div>
 
 <button
 class="reply-send-btn"
@@ -1217,28 +1203,6 @@ ${rep.createdAt ? timeAgo({toMillis:()=>rep.createdAt}) : ""}
 
 <div style="margin-left:18px;">
   ${rep.content}
-</div>
-
-<div style="margin-left:18px;margin-top:6px;">
-
-${(rep.images || []).map(img=>`
-
-<img
-src="${img}"
-style="
-width:90px;
-height:90px;
-object-fit:cover;
-border-radius:10px;
-margin:4px;
-cursor:pointer;
-"
-onclick="openImage('${img}')"
->
-
-`).join("")}
-
-</div>
 </div>
 <div style="
 display:flex;
@@ -1478,33 +1442,19 @@ Trả lời
 <div
 id="commentReplyBox-${c.id}"
 class="reply-box"
-style="display:none;"
->
+style="display:none;">
 
 <textarea
 id="commentReplyInput-${c.id}"
-placeholder="Nhập nội dung trả lời..."
-></textarea>
-
-<label class="upload-review-btn">
-📷 Thêm ảnh trả lời
-<input
-type="file"
-id="commentReplyImages-${c.id}"
-multiple
-accept="image/*"
-hidden
-onchange="previewReplyImages(this,'commentReplyPreview-${c.id}')"
->
-</label>
-
-<div id="commentReplyPreview-${c.id}"></div>
+placeholder="Nhập nội dung trả lời...">
+</textarea>
 
 <button
 class="reply-send-btn"
-onclick="replyComment('${c.id}')"
->
+onclick="replyComment('${c.id}')">
+
 Gửi
+
 </button>
 
 </div>
@@ -1564,26 +1514,6 @@ margin-left:18px;
 ${rep.content}
 </div>
 
-<div style="margin-left:18px;margin-top:6px;">
-
-${(rep.images || []).map(img=>`
-
-<img
-src="${img}"
-style="
-width:90px;
-height:90px;
-object-fit:cover;
-border-radius:10px;
-margin:4px;
-cursor:pointer;
-"
-onclick="openImage('${img}')"
->
-
-`).join("")}
-
-</div>
 <div style="
 display:flex;
 gap:15px;
@@ -1608,97 +1538,48 @@ onclick="likeCommentReply('${c.id}', ${index})">
 
 }
 }
-// ==========================
-// XEM TRƯỚC ẢNH TRẢ LỜI
-// ==========================
-window.previewReplyImages = function(input, previewId){
-    const preview = document.getElementById(previewId);
-    if(!preview) return;
-
-    preview.innerHTML = "";
-
-    const files = [...input.files];
-
-    if(files.length > 5){
-        showToast("Chỉ được chọn tối đa 5 ảnh");
-        input.value = "";
-        return;
-    }
-
-    files.forEach(file => {
-        if(!file.type.startsWith("image/")) return;
-
-        const img = document.createElement("img");
-        img.src = URL.createObjectURL(file);
-
-        img.style.cssText = `
-            width:70px;
-            height:70px;
-            object-fit:cover;
-            border-radius:8px;
-            margin:4px;
-        `;
-
-        preview.appendChild(img);
-    });
-};
 window.replyReview = async function(id){
 
-    const user = auth.currentUser;
+const input =
+document.getElementById(
+`replyInput-${id}`
+);
 
-    if(!user){
-        showToast("Đăng nhập trước");
-        return;
-    }
+const text =
+input.value.trim();
 
-    const input = document.getElementById(`replyInput-${id}`);
-    const text = input.value.trim();
+if(!text) return;
 
-    const imageInput = document.getElementById(`replyImages-${id}`);
-    const files = [...(imageInput?.files || [])];
+const user =
+auth.currentUser;
 
-    if(!text && files.length === 0){
-        showToast("Nhập nội dung hoặc chọn ảnh");
-        return;
-    }
+if(!user){
+showToast("Đăng nhập trước");
+return;
+}
 
-    if(files.length > 5){
-        showToast("Tối đa 5 ảnh");
-        return;
-    }
+// LẤY TỪ REALTIME DATABASE
+const userDoc = await getDoc(
+  doc(db,"users",user.uid)
+);
 
-    try{
-        const userDoc = await getDoc(doc(db,"users",user.uid));
-        const userData = userDoc.exists() ? userDoc.data() : {};
-
-        let images = [];
-
-        for(const file of files){
-            const url = await uploadToCloudinary(file,"image");
-            images.push(url);
-        }
-
-        await updateDoc(doc(db,"reviews",id),{
-            replies: arrayUnion({
-                uid: user.uid,
-                name: userData.name || user.displayName || user.email || "Khách hàng",
-                position: userData.position || "",
-                content: text,
-                images: images,
-                createdAt: Date.now(),
-                likes: 0,
-                likedBy: []
-            })
-        });
-
-        showToast("Đã gửi trả lời");
-        loadReviews();
-
-    }catch(err){
-        console.error(err);
-        showToast("Lỗi gửi trả lời hoặc upload ảnh");
-    }
-};
+const userData =
+  userDoc.exists()
+  ? userDoc.data()
+  : {};
+await updateDoc(
+doc(db,"reviews",id),
+{
+replies: arrayUnion({
+  uid: user.uid,
+  name: userData.name || user.displayName || user.email || "Khách hàng",
+   position: userData.position || "",
+  content: text,
+  createdAt: Date.now(),
+  likes: 0,
+  likedBy: []
+})
+}
 );
 
 input.value="";
@@ -1840,113 +1721,55 @@ loadComments();
 }
 window.replyComment = async function(id){
 
-const user = auth.currentUser;
+const user =
+auth.currentUser;
 
 if(!user){
-
 showToast("Đăng nhập trước");
-
 return;
-
 }
 
-const input = document.getElementById(
+const input =
+document.getElementById(
 `commentReplyInput-${id}`
 );
 
-const text = input.value.trim();
+const text =
+input.value.trim();
 
-const imageInput = document.getElementById(
-`commentReplyImages-${id}`
-);
+if(!text) return;
 
-const files = [...(imageInput?.files || [])];
-
-if(!text && files.length === 0){
-
-showToast("Nhập nội dung hoặc chọn ảnh");
-
-return;
-
-}
-
-if(files.length > 5){
-
-showToast("Tối đa 5 ảnh");
-
-return;
-
-}
-
-try{
-
-showToast("Đang tải ảnh lên...");
-
-const userDoc = await getDoc(
+const userDoc =
+await getDoc(
 doc(db,"users",user.uid)
 );
 
-const userData = userDoc.exists()
+const userData =
+userDoc.exists()
 ? userDoc.data()
 : {};
-
-let images = [];
-
-for(const file of files){
-
-const url = await uploadToCloudinary(
-file,
-"image"
-);
-
-images.push(url);
-
-}
 
 await updateDoc(
 doc(db,"comments",id),
 {
 replies: arrayUnion({
 
-uid:user.uid,
+  uid:user.uid,
 
-name:
-userData.name ||
-user.displayName ||
-user.email ||
-"Khách hàng",
+  name:userData.name || "Khách hàng",
 
-avatar:userData.avatar || "",
+  avatar:userData.avatar || "",
 
-position:userData.position || "",
+  position:userData.position || "",
 
-content:text,
+  content:text,
 
-images:images,
-
-createdAt:Date.now(),
-
-likes:0,
-
-likedBy:[]
-
+  createdAt: Date.now(),
+  likes: 0,
+likedBy: []
 })
 }
 );
-
-showToast("Đã gửi trả lời");
-
-loadComments();
-
-}catch(err){
-
-console.error(err);
-
-showToast("Lỗi gửi trả lời hoặc upload ảnh");
-
-}
-
-};
 
 loadComments();
 
