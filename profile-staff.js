@@ -45,7 +45,8 @@ export function loadProfilePage() {
 
                 <div class="profile-group">
                     <label>Ngày sinh</label>
-                    <input type="date" id="profileBirthday">
+                  <input type="date" id="profileBirthday" disabled
+    style="background:#f1f5f9;cursor:not-allowed;">
                 </div>
 
                 <div class="profile-group">
@@ -169,24 +170,24 @@ async function saveProfile() {
     const phone =
         document.getElementById("profilePhone").value.trim();
 
-    const birthday =
-        document.getElementById("profileBirthday").value;
+  // Không cho phép thay đổi ngày sinh
+const birthdayInput = document.getElementById("profileBirthday");
+birthdayInput.disabled = true;
 
-    if (!phone || !birthday) {
-        alert("Vui lòng nhập số điện thoại và ngày sinh!");
-        return;
-    }
+  if (!phone) {
+    alert("Vui lòng nhập số điện thoại!");
+    return;
+}
 
     try {
         // CẬP NHẬT CHUNG NGUỒN DỮ LIỆU VỚI TRANG HỒ SƠ THÀNH VIÊN
-        await db
-            .collection("users")
-            .doc(user.uid)
-            .set({
-                name,
-                phone,
-                birthday
-            }, { merge: true });
+      await db
+    .collection("users")
+    .doc(user.uid)
+    .set({
+        name,
+        phone
+    }, { merge: true });
 
         // Cập nhật tên nhân viên, giữ nguyên chức vụ và ngày vào làm
         await firebase
