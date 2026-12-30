@@ -136,16 +136,12 @@ async function initProfilePage() {
         document.getElementById("profileBirthday").value =
             profileData.birthday || "";
 
-        // Lấy giới tính đã lưu
+// Lấy giới tính đã lưu từ Firestore
 const savedGender = profileData.gender || "";
 
 document.querySelectorAll('input[name="profileGender"]').forEach(input => {
     input.checked = input.value === savedGender;
 });
-
-// Hiển thị giới tính trên phần thông tin hồ sơ
-document.getElementById("profilePositionBadge").textContent =
-    savedGender ? `Giới tính: ${savedGender}` : "Chưa cập nhật giới tính";
 
         document.getElementById("profileJoinDate").value =
             staffData.joinDate || "";
@@ -229,12 +225,9 @@ async function saveProfile() {
                 name
             });
 
-        // Cập nhật giao diện
-        document.getElementById("profileTitle").textContent =
-            name || "Chưa cập nhật";
-
-        document.getElementById("profilePositionBadge").textContent =
-            `Giới tính: ${gender}`;
+       // Cập nhật tên phía trên
+document.getElementById("profileTitle").textContent =
+    name || "Chưa cập nhật";
 
         alert("Đã cập nhật thông tin thành công!");
 
