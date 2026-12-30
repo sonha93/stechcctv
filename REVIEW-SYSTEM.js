@@ -52,13 +52,13 @@ async function uploadToCloudinary(file,type="image"){
 
 const formData = new FormData();
 
- formData.append("file", file);
-  formData.append("upload_preset", "ml_default");
+formData.append("file",file);
+formData.append("upload_preset","stech_upload");
 
 const endpoint =
 type === "video"
-?  "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload",
-:  "https://api.cloudinary.com/v1_1/dbgp7ffth/image/upload",
+? "https://api.cloudinary.com/v1_1/dmz9gpp1b/video/upload"
+: "https://api.cloudinary.com/v1_1/dmz9gpp1b/image/upload";
 
 const res = await fetch(endpoint,{
 method:"POST",
