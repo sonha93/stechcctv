@@ -40,12 +40,12 @@ export function loadProfilePage() {
 
                 <div class="profile-group">
                     <label>Số điện thoại</label>
-                    <input type="tel" id="profilePhone" required>
+                    <input type="text" id="profilePhone">
                 </div>
 
                 <div class="profile-group">
                     <label>Ngày sinh</label>
-                   <input type="date" id="profileBirthday" required>
+                    <input type="date" id="profileBirthday">
                 </div>
 
                 <div class="profile-group">
@@ -82,19 +82,19 @@ export function loadProfilePage() {
 
 async function initProfilePage() {
 
-    const user = auth.currentUser;
+    const user = firebase.auth().currentUser;
 
     if (!user) return;
 
-    const snap = await firebase
-        .database()
-        .ref(user.uid)
-        .once("value");
+const snap = await firebase
+    .database()
+    .ref(user.uid)
+    .once("value");
 
     const data = snap.val() || {};
 
-    document.getElementById("profileTitle").textContent =
-        data.name || "Chưa cập nhật";
+   document.getElementById("profileTitle").textContent =
+    data.name || "Chưa cập nhật";
 
     document.getElementById("profilePositionBadge").textContent =
         data.position || "Nhân viên";
@@ -105,66 +105,23 @@ async function initProfilePage() {
     document.getElementById("profileEmail").value =
         user.email || "";
 
-    // LẤY SỐ ĐIỆN THOẠI TỪ HỒ SƠ
     document.getElementById("profilePhone").value =
         data.phone || "";
 
-    async function initProfilePage() {
-    const user = auth.currentUser;
-
-    if (!user) return;
-
-    // Lấy thông tin nhân viên từ Realtime Database
-    const staffSnap = await firebase
-        .database()
-        .ref(user.uid)
-        .once("value");
-
-    const staffData = staffSnap.val() || {};
-
-    // Lấy thông tin cá nhân từ Firestore
-    // ĐÂY LÀ NGUỒN DỮ LIỆU GIỐNG TRANG PROFILE
-    const profileSnap = await firebase
-        .firestore()
-        .collection("users")
-        .doc(user.uid)
-        .get();
-
-    const profileData = profileSnap.exists
-        ? profileSnap.data()
-        : {};
-
-    document.getElementById("profileTitle").textContent =
-        profileData.name || staffData.name || "Chưa cập nhật";
-
-    document.getElementById("profilePositionBadge").textContent =
-        staffData.position || "Nhân viên";
-
-    document.getElementById("profileName").value =
-        profileData.name || staffData.name || "";
-
-    document.getElementById("profileEmail").value =
-        user.email || "";
-
-    // SỐ ĐIỆN THOẠI LẤY TỪ FIRESTORE USERS
-    document.getElementById("profilePhone").value =
-        profileData.phone || "";
-
-    // NGÀY SINH LẤY TỪ FIRESTORE USERS
     document.getElementById("profileBirthday").value =
-        profileData.birthday || "";
+        data.birthday || "";
 
     document.getElementById("profilePosition").value =
-        staffData.position || "Nhân viên";
+        data.position || "Nhân viên";
 
     document.getElementById("profileJoinDate").value =
-        staffData.joinDate || "";
+        data.joinDate || "";
 
-    const name = profileData.name || staffData.name;
+    if (data.name) {
 
-    if (name) {
         document.getElementById("profileAvatar").src =
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0ea5e9&color=fff&size=200`;
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0ea5e9&color=fff&size=200`;
+
     }
 
     document.getElementById("saveProfileBtn")
@@ -176,12 +133,10 @@ async function initProfilePage() {
 // ============================
 
 async function saveProfile() {
-    const user = auth.currentUser;
 
-    if (!user) {
-        alert("Vui lòng đăng nhập lại!");
-        return;
-    }
+    const user = firebase.auth().currentUser;
+
+    if (!user) return;
 
     const name =
         document.getElementById("profileName").value.trim();
@@ -192,41 +147,21 @@ async function saveProfile() {
     const birthday =
         document.getElementById("profileBirthday").value;
 
-    if (!phone || !birthday) {
-        alert("Vui lòng nhập đầy đủ số điện thoại và ngày sinh!");
-        return;
-    }
+   await firebase
+    .database()
+    .ref(user.uid)
+    .update({
+        name,
+        phone,
+        birthday
+    });
 
-    try {
-        // CẬP NHẬT ĐÚNG FIRESTORE USERS
-        await firebase
-            .firestore()
-            .collection("users")
-            .doc(user.uid)
-            .set({
-                name,
-                phone,
-                birthday
-            }, { merge: true });
+    document.getElementById("profileTitle").textContent =
+        name || "Chưa cập nhật";
 
-        // Đồng bộ tên nhân viên trong Realtime Database
-        await firebase
-            .database()
-            .ref(user.uid)
-            .update({
-                name
-            });
-
-        document.getElementById("profileTitle").textContent =
-            name || "Chưa cập nhật";
-
-        alert("Đã cập nhật thông tin thành công!");
-
-    } catch (error) {
-        console.error("Lỗi cập nhật hồ sơ:", error);
-        alert("Không thể cập nhật: " + error.message);
-    }
+    alert("Đã cập nhật thông tin");
 }
+
 // ============================
 // CSS
 // ============================
