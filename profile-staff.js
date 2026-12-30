@@ -109,19 +109,62 @@ async function initProfilePage() {
     document.getElementById("profilePhone").value =
         data.phone || "";
 
-    // LẤY NGÀY SINH TỪ HỒ SƠ
+    async function initProfilePage() {
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    // Lấy thông tin nhân viên từ Realtime Database
+    const staffSnap = await firebase
+        .database()
+        .ref(user.uid)
+        .once("value");
+
+    const staffData = staffSnap.val() || {};
+
+    // Lấy thông tin cá nhân từ Firestore
+    // ĐÂY LÀ NGUỒN DỮ LIỆU GIỐNG TRANG PROFILE
+    const profileSnap = await firebase
+        .firestore()
+        .collection("users")
+        .doc(user.uid)
+        .get();
+
+    const profileData = profileSnap.exists
+        ? profileSnap.data()
+        : {};
+
+    document.getElementById("profileTitle").textContent =
+        profileData.name || staffData.name || "Chưa cập nhật";
+
+    document.getElementById("profilePositionBadge").textContent =
+        staffData.position || "Nhân viên";
+
+    document.getElementById("profileName").value =
+        profileData.name || staffData.name || "";
+
+    document.getElementById("profileEmail").value =
+        user.email || "";
+
+    // SỐ ĐIỆN THOẠI LẤY TỪ FIRESTORE USERS
+    document.getElementById("profilePhone").value =
+        profileData.phone || "";
+
+    // NGÀY SINH LẤY TỪ FIRESTORE USERS
     document.getElementById("profileBirthday").value =
-        data.birthday || "";
+        profileData.birthday || "";
 
     document.getElementById("profilePosition").value =
-        data.position || "Nhân viên";
+        staffData.position || "Nhân viên";
 
     document.getElementById("profileJoinDate").value =
-        data.joinDate || "";
+        staffData.joinDate || "";
 
-    if (data.name) {
+    const name = profileData.name || staffData.name;
+
+    if (name) {
         document.getElementById("profileAvatar").src =
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0ea5e9&color=fff&size=200`;
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0ea5e9&color=fff&size=200`;
     }
 
     document.getElementById("saveProfileBtn")
@@ -133,7 +176,6 @@ async function initProfilePage() {
 // ============================
 
 async function saveProfile() {
-
     const user = auth.currentUser;
 
     if (!user) {
@@ -150,32 +192,40 @@ async function saveProfile() {
     const birthday =
         document.getElementById("profileBirthday").value;
 
-    // BẮT BUỘC CÓ SỐ ĐIỆN THOẠI VÀ NGÀY SINH
-    if (!phone) {
-        alert("Vui lòng nhập số điện thoại!");
-        document.getElementById("profilePhone").focus();
+    if (!phone || !birthday) {
+        alert("Vui lòng nhập đầy đủ số điện thoại và ngày sinh!");
         return;
     }
 
-    if (!birthday) {
-        alert("Vui lòng nhập ngày sinh!");
-        document.getElementById("profileBirthday").focus();
-        return;
+    try {
+        // CẬP NHẬT ĐÚNG FIRESTORE USERS
+        await firebase
+            .firestore()
+            .collection("users")
+            .doc(user.uid)
+            .set({
+                name,
+                phone,
+                birthday
+            }, { merge: true });
+
+        // Đồng bộ tên nhân viên trong Realtime Database
+        await firebase
+            .database()
+            .ref(user.uid)
+            .update({
+                name
+            });
+
+        document.getElementById("profileTitle").textContent =
+            name || "Chưa cập nhật";
+
+        alert("Đã cập nhật thông tin thành công!");
+
+    } catch (error) {
+        console.error("Lỗi cập nhật hồ sơ:", error);
+        alert("Không thể cập nhật: " + error.message);
     }
-
-    await firebase
-        .database()
-        .ref(user.uid)
-        .update({
-            name,
-            phone,
-            birthday
-        });
-
-    document.getElementById("profileTitle").textContent =
-        name || "Chưa cập nhật";
-
-    alert("Đã cập nhật thông tin");
 }
 // ============================
 // CSS
