@@ -81,62 +81,80 @@ export function loadProfilePage() {
 // ============================
 
 async function initProfilePage() {
-
-    const user = firebase.auth().currentUser;
+    const user = auth.currentUser;
 
     if (!user) return;
 
-const snap = await firebase
-    .database()
-    .ref(user.uid)
-    .once("value");
+    try {
+        // Lấy thông tin nhân viên từ Realtime Database
+        const staffSnap = await firebase
+            .database()
+            .ref(user.uid)
+            .once("value");
 
-    const data = snap.val() || {};
+        const staffData = staffSnap.val() || {};
 
-   document.getElementById("profileTitle").textContent =
-    data.name || "Chưa cập nhật";
+        // Lấy thông tin hồ sơ thành viên từ Firestore
+        const profileSnap = await db
+            .collection("users")
+            .doc(user.uid)
+            .get();
 
-    document.getElementById("profilePositionBadge").textContent =
-        data.position || "Nhân viên";
+        const profileData = profileSnap.exists
+            ? profileSnap.data()
+            : {};
 
-    document.getElementById("profileName").value =
-        data.name || "";
+        const name = profileData.name || staffData.name || "";
 
-    document.getElementById("profileEmail").value =
-        user.email || "";
+        document.getElementById("profileTitle").textContent =
+            name || "Chưa cập nhật";
 
-    document.getElementById("profilePhone").value =
-        data.phone || "";
+        document.getElementById("profilePositionBadge").textContent =
+            staffData.position || "Nhân viên";
 
-    document.getElementById("profileBirthday").value =
-        data.birthday || "";
+        document.getElementById("profileName").value = name;
 
-    document.getElementById("profilePosition").value =
-        data.position || "Nhân viên";
+        document.getElementById("profileEmail").value =
+            user.email || "";
 
-    document.getElementById("profileJoinDate").value =
-        data.joinDate || "";
+        // LẤY SỐ ĐIỆN THOẠI TỪ TRANG HỒ SƠ THÀNH VIÊN
+        document.getElementById("profilePhone").value =
+            profileData.phone || "";
 
-    if (data.name) {
+        // LẤY NGÀY SINH TỪ TRANG HỒ SƠ THÀNH VIÊN
+        document.getElementById("profileBirthday").value =
+            profileData.birthday || "";
 
-        document.getElementById("profileAvatar").src =
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=0ea5e9&color=fff&size=200`;
+        document.getElementById("profilePosition").value =
+            staffData.position || "Nhân viên";
 
+        document.getElementById("profileJoinDate").value =
+            staffData.joinDate || "";
+
+        if (name) {
+            document.getElementById("profileAvatar").src =
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0ea5e9&color=fff&size=200`;
+        }
+
+        document.getElementById("saveProfileBtn")
+            .addEventListener("click", saveProfile);
+
+    } catch (error) {
+        console.error("Lỗi tải hồ sơ:", error);
+        alert("Không tải được thông tin cá nhân!");
     }
-
-    document.getElementById("saveProfileBtn")
-        .addEventListener("click", saveProfile);
 }
-
 // ============================
 // SAVE
 // ============================
 
 async function saveProfile() {
+    const user = auth.currentUser;
 
-    const user = firebase.auth().currentUser;
-
-    if (!user) return;
+    if (!user) {
+        alert("Vui lòng đăng nhập lại!");
+        return;
+    }
 
     const name =
         document.getElementById("profileName").value.trim();
@@ -147,19 +165,39 @@ async function saveProfile() {
     const birthday =
         document.getElementById("profileBirthday").value;
 
-   await firebase
-    .database()
-    .ref(user.uid)
-    .update({
-        name,
-        phone,
-        birthday
-    });
+    if (!phone || !birthday) {
+        alert("Vui lòng nhập số điện thoại và ngày sinh!");
+        return;
+    }
 
-    document.getElementById("profileTitle").textContent =
-        name || "Chưa cập nhật";
+    try {
+        // CẬP NHẬT CHUNG NGUỒN DỮ LIỆU VỚI TRANG HỒ SƠ THÀNH VIÊN
+        await db
+            .collection("users")
+            .doc(user.uid)
+            .set({
+                name,
+                phone,
+                birthday
+            }, { merge: true });
 
-    alert("Đã cập nhật thông tin");
+        // Cập nhật tên nhân viên, giữ nguyên chức vụ và ngày vào làm
+        await firebase
+            .database()
+            .ref(user.uid)
+            .update({
+                name
+            });
+
+        document.getElementById("profileTitle").textContent =
+            name || "Chưa cập nhật";
+
+        alert("Đã cập nhật thông tin thành công!");
+
+    } catch (error) {
+        console.error("Lỗi cập nhật:", error);
+        alert("Cập nhật thất bại: " + error.message);
+    }
 }
 
 // ============================
