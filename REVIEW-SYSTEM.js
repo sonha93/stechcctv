@@ -424,6 +424,19 @@ star.onclick = () => {
 async function submitReview(){
 
 const user = auth.currentUser;
+
+if(!user){
+    showToast("Đăng nhập trước");
+    return;
+}
+
+const purchased = await hasPurchased(user.uid);
+
+if(!purchased){
+    showToast("Bạn cần mua và hoàn thành đơn hàng trước khi đánh giá");
+    return;
+}
+
 const oldReview =
 await getDocs(
 
@@ -452,17 +465,9 @@ const userData =
   : {};
 
 
-const purchased =
-await hasPurchased(user.uid);
-  if(!purchased){
 
-showToast(
-"Bạn cần mua sản phẩm trước khi đánh giá"
-);
 
-return;
 
-}
 const content =
 document
 .getElementById("reviewContent")
@@ -779,6 +784,33 @@ const p2 = totalReview ? (count2*100/totalReview) : 0;
 const p1 = totalReview ? (count1*100/totalReview) : 0;
 const summary = reviewSummary;
 
+// KIỂM TRA QUYỀN ĐÁNH GIÁ
+let canReview = false;
+
+const currentUser = auth.currentUser;
+
+if(currentUser){
+
+    // Kiểm tra đã mua và đơn hàng hoàn thành
+    const purchased = await hasPurchased(currentUser.uid);
+
+    if(purchased){
+
+        // Kiểm tra đã đánh giá sản phẩm này chưa
+        const myReview = await getDocs(
+            query(
+                collection(db,"reviews"),
+                where("uid","==",currentUser.uid),
+                where("productId","==",productId)
+            )
+        );
+
+        canReview = myReview.empty;
+
+    }
+
+}
+
 if(summary){
 
 summary.innerHTML = `
@@ -803,6 +835,8 @@ summary.innerHTML = `
   ${totalReview} lượt đánh giá
 </div>
 
+${canReview ? `
+
 <div style="margin-top:15px">
 
 <button
@@ -813,6 +847,8 @@ Viết đánh giá
 </button>
 
 </div>
+
+` : ""}
   </div>
 
   <div class="rating-bars">
