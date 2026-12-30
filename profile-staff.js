@@ -120,8 +120,8 @@ async function initProfilePage() {
         document.getElementById("profileTitle").textContent =
             name || "Chưa cập nhật";
 
-        document.getElementById("profilePositionBadge").textContent =
-            staffData.position || "Nhân viên";
+     document.getElementById("profilePositionBadge").textContent =
+    `Chức vụ: ${staffData.position || "Nhân viên"}`;
 
         document.getElementById("profileName").value = name;
 
