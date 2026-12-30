@@ -1149,6 +1149,20 @@ id="replyInput-${r.id}"
 placeholder="Nhập nội dung trả lời..."
 ></textarea>
 
+<label class="upload-review-btn">
+📷 Thêm ảnh trả lời
+<input
+type="file"
+id="replyImages-${r.id}"
+multiple
+accept="image/*"
+hidden
+onchange="previewReplyImages(this,'replyPreview-${r.id}')"
+>
+</label>
+
+<div id="replyPreview-${r.id}"></div>
+
 <button
 class="reply-send-btn"
 onclick="replyReview('${r.id}')"
@@ -1202,8 +1216,30 @@ ${rep.createdAt ? timeAgo({toMillis:()=>rep.createdAt}) : ""}
 </div>
 
 <div style="margin-left:18px;">
-  ${rep.content}
+    ${rep.content}
 </div>
+
+<div style="margin-left:18px;margin-top:6px;">
+
+${(rep.images || []).map(img=>`
+
+    <img
+    src="${img}"
+    style="
+    width:90px;
+    height:90px;
+    object-fit:cover;
+    border-radius:10px;
+    margin:4px;
+    cursor:pointer;
+    "
+    onclick="openImage('${img}')"
+    >
+
+`).join("")}
+
+</div>
+
 <div style="
 display:flex;
 gap:15px;
@@ -1538,53 +1574,123 @@ onclick="likeCommentReply('${c.id}', ${index})">
 
 }
 }
+window.previewReplyImages = function(input, previewId){
+
+    const preview = document.getElementById(previewId);
+
+    if(!preview) return;
+
+    preview.innerHTML = "";
+
+    const files = [...input.files];
+
+    if(files.length > 5){
+        showToast("Chỉ được chọn tối đa 5 ảnh");
+        input.value = "";
+        return;
+    }
+
+    files.forEach(file => {
+
+        if(!file.type.startsWith("image/")) return;
+
+        const img = document.createElement("img");
+
+        img.src = URL.createObjectURL(file);
+
+        img.style.cssText = `
+            width:70px;
+            height:70px;
+            object-fit:cover;
+            border-radius:8px;
+            margin:4px;
+        `;
+
+        preview.appendChild(img);
+
+    });
+
+};
 window.replyReview = async function(id){
 
-const input =
-document.getElementById(
-`replyInput-${id}`
-);
+    const user = auth.currentUser;
 
-const text =
-input.value.trim();
+    if(!user){
+        showToast("Đăng nhập trước");
+        return;
+    }
 
-if(!text) return;
+    const input = document.getElementById(`replyInput-${id}`);
+    const text = input.value.trim();
 
-const user =
-auth.currentUser;
+    const imageInput = document.getElementById(`replyImages-${id}`);
+    const files = [...(imageInput?.files || [])];
 
-if(!user){
-showToast("Đăng nhập trước");
-return;
-}
+    if(!text && files.length === 0){
+        showToast("Nhập nội dung hoặc chọn ảnh");
+        return;
+    }
 
-// LẤY TỪ REALTIME DATABASE
-const userDoc = await getDoc(
-  doc(db,"users",user.uid)
-);
+    if(files.length > 5){
+        showToast("Tối đa 5 ảnh");
+        return;
+    }
 
-const userData =
-  userDoc.exists()
-  ? userDoc.data()
-  : {};
-await updateDoc(
-doc(db,"reviews",id),
-{
-replies: arrayUnion({
-  uid: user.uid,
-  name: userData.name || user.displayName || user.email || "Khách hàng",
-   position: userData.position || "",
-  content: text,
-  createdAt: Date.now(),
-  likes: 0,
-  likedBy: []
-})
-}
-);
+    try{
 
-input.value="";
+        const userDoc = await getDoc(doc(db,"users",user.uid));
 
-loadReviews();
+        const userData = userDoc.exists()
+            ? userDoc.data()
+            : {};
+
+        let images = [];
+
+        for(const file of files){
+
+            const url = await uploadToCloudinary(file,"image");
+
+            images.push(url);
+
+        }
+
+        await updateDoc(doc(db,"reviews",id),{
+
+            replies: arrayUnion({
+
+                uid: user.uid,
+
+                name: userData.name || user.displayName || user.email || "Khách hàng",
+
+                avatar: userData.avatar || "",
+
+                position: userData.position || "",
+
+                content: text,
+
+                images: images,
+
+                createdAt: Date.now(),
+
+                likes: 0,
+
+                likedBy: []
+
+            })
+
+        });
+
+        showToast("Đã gửi trả lời");
+
+        loadReviews();
+
+    }catch(err){
+
+        console.error(err);
+
+        showToast("Lỗi gửi trả lời hoặc upload ảnh");
+
+    }
 
 };
 
