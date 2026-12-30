@@ -51,7 +51,8 @@ export function loadProfilePage() {
 
                 <div class="profile-group">
     <label>Giới tính</label>
-    <div class="gender-options">
+
+    <div class="gender-options" id="genderOptions">
         <label class="gender-option">
             <input type="radio" name="profileGender" value="Nam">
             <span>Nam</span>
@@ -62,6 +63,8 @@ export function loadProfilePage() {
             <span>Nữ</span>
         </label>
     </div>
+
+    <div id="profileGenderDisplay" style="display:none;"></div>
 </div>
 
                 <div class="profile-group">
@@ -138,7 +141,19 @@ async function initProfilePage() {
 
 // Lấy giới tính đã lưu từ Firestore
 const savedGender = profileData.gender || "";
+if (savedGender) {
+    document.getElementById("genderOptions").style.display = "none";
 
+    const genderDisplay = document.getElementById("profileGenderDisplay");
+
+    genderDisplay.textContent = savedGender;
+    genderDisplay.style.display = "inline-block";
+    genderDisplay.style.padding = "12px 16px";
+    genderDisplay.style.background = "#e0f2fe";
+    genderDisplay.style.color = "#0284c7";
+    genderDisplay.style.borderRadius = "12px";
+    genderDisplay.style.fontWeight = "600";
+}
 document.querySelectorAll('input[name="profileGender"]').forEach(input => {
     input.checked = input.value === savedGender;
 });
@@ -225,12 +240,25 @@ async function saveProfile() {
                 name
             });
 
-       // Cập nhật tên phía trên
+    // Cập nhật tên phía trên
 document.getElementById("profileTitle").textContent =
     name || "Chưa cập nhật";
 
-        alert("Đã cập nhật thông tin thành công!");
+// Ẩn lựa chọn Nam/Nữ sau khi lưu
+document.getElementById("genderOptions").style.display = "none";
 
+// Chỉ hiển thị giới tính đã chọn
+const genderDisplay = document.getElementById("profileGenderDisplay");
+
+genderDisplay.textContent = gender;
+genderDisplay.style.display = "inline-block";
+genderDisplay.style.padding = "12px 16px";
+genderDisplay.style.background = "#e0f2fe";
+genderDisplay.style.color = "#0284c7";
+genderDisplay.style.borderRadius = "12px";
+genderDisplay.style.fontWeight = "600";
+
+alert("Đã cập nhật thông tin thành công!");
     } catch (error) {
         console.error("Lỗi cập nhật:", error);
         alert("Cập nhật thất bại: " + error.message);
