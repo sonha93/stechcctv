@@ -1020,47 +1020,6 @@ tr:hover{
 .table-wrap tbody tr td{
     border-bottom:1px solid #c7c7c7 !important;
 }
-   /* =========================
-   HIỆN / ẨN MẬT KHẨU
-========================= */
-
-.password-field{
-    position:relative;
-    width:100%;
-    margin-top:12px;
-}
-
-.password-field input{
-    width:100%;
-    height:46px;
-    padding:12px 45px 12px 12px;
-    border:1px solid #ddd;
-    border-radius:8px;
-    font-size:14px;
-    outline:none;
-}
-
-.password-field input:focus{
-    border-color:#2196f3;
-}
-
-.toggle-password{
-    position:absolute;
-    right:8px;
-    top:50%;
-    transform:translateY(-50%);
-    width:34px;
-    height:34px;
-    border:none;
-    background:transparent;
-    color:#777;
-    cursor:pointer;
-    font-size:17px;
-}
-
-.toggle-password:hover{
-    color:#2196f3;
-}
 }
 </style>
 <link
@@ -2063,56 +2022,56 @@ z-index:99999;
         
 <h3>Đổi mật khẩu</h3>
 
-<!-- MẬT KHẨU HIỆN TẠI -->
-<div class="password-field" style="margin-top:15px;">
-    <input
-        id="oldPassword"
-        type="password"
-        placeholder="Mật khẩu hiện tại"
-    >
-    <button
-        type="button"
-        class="toggle-password"
-        data-target="oldPassword"
-        aria-label="Hiện mật khẩu"
-    >
-        <i class="fa-regular fa-eye"></i>
-    </button>
-</div>
+<input
+    id="oldPassword"
+    type="password"
+    placeholder="Mật khẩu hiện tại"
+    style="
+    width:100%;
+    padding:12px;
+    margin:15px 0 0;
+    border:1px solid #ddd;
+    border-radius:8px;
+">
 
-<!-- MẬT KHẨU MỚI -->
-<div class="password-field">
-    <input
-        id="newPassword"
-        type="password"
-        placeholder="Mật khẩu mới"
-    >
-    <button
-        type="button"
-        class="toggle-password"
-        data-target="newPassword"
-        aria-label="Hiện mật khẩu"
-    >
-        <i class="fa-regular fa-eye"></i>
-    </button>
-</div>
+<input
+    id="newPassword"
+    type="password"
+    placeholder="Mật khẩu mới"
+    style="
+    width:100%;
+    padding:12px;
+    margin:12px 0 0;
+    border:1px solid #ddd;
+    border-radius:8px;
+">
 
-<!-- XÁC NHẬN MẬT KHẨU -->
-<div class="password-field" style="margin-bottom:15px;">
-    <input
-        id="confirmPassword"
-        type="password"
-        placeholder="Nhập lại mật khẩu mới"
-    >
-    <button
-        type="button"
-        class="toggle-password"
-        data-target="confirmPassword"
-        aria-label="Hiện mật khẩu"
-    >
-        <i class="fa-regular fa-eye"></i>
-    </button>
-</div>
+<input
+    id="confirmPassword"
+    type="password"
+    placeholder="Nhập lại mật khẩu mới"
+    style="
+    width:100%;
+    padding:12px;
+    margin:12px 0 15px;
+    border:1px solid #ddd;
+    border-radius:8px;
+">
+
+        <button
+        id="savePasswordBtn"
+        style="
+        width:100%;
+        padding:12px;
+        background:#2196f3;
+        color:#fff;
+        border:none;
+        border-radius:8px;
+        cursor:pointer;
+        ">
+        Lưu mật khẩu
+        </button>
+    </div>
 </div>
 </body>
 <div id="paymentModal" style="
