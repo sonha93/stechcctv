@@ -1950,26 +1950,21 @@ if (topBar && profileSection) {
 // ============================
 
 const searchOrder = document.getElementById("searchOrder");
-const filterDate = document.getElementById("filterDate");
-const startDate = document.getElementById("startDate");
-const endDate = document.getElementById("endDate");
 
-// Lấy hàng chứa ô tìm đơn hàng
-const searchRow = searchOrder?.closest(".filter-row");
+if (profileSection && searchOrder) {
 
-// Lấy hàng lọc ngày
-const dateRow = startDate?.closest(".filter-row");
+    // Lấy đúng phần tử đang chứa ô tìm kiếm
+    const searchContainer =
+        searchOrder.closest(".filter-row") ||
+        searchOrder.parentElement;
 
-// Đưa hàng tìm kiếm xuống dưới hồ sơ
-if (profileSection && searchRow) {
-    profileSection.insertAdjacentElement("afterend", searchRow);
+    if (searchContainer) {
+        profileSection.insertAdjacentElement(
+            "afterend",
+            searchContainer
+        );
+    }
 }
-
-// Đưa hàng lọc ngày xuống dưới ô tìm kiếm
-if (searchRow && dateRow && searchRow !== dateRow) {
-    searchRow.insertAdjacentElement("afterend", dateRow);
-}
-
         // TẢI THÔNG TIN HỒ SƠ
         loadProfilePage();
 
