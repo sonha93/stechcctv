@@ -333,60 +333,39 @@ async function createNotification(
 // ============================
 // CHECK ADMIN - CHẶN TÀI KHOẢN KHÁCH
 // ============================
+
 auth.onAuthStateChanged(async (user) => {
 
-    // Chưa đăng nhập
     if (!user) {
         window.location.replace("login-admin.html");
         return;
     }
 
+    // Chặn tài khoản khách hàng
+    if (
+        !user.email ||
+        !user.email.toLowerCase().endsWith("@admin.com")
+    ) {
+
+        await auth.signOut();
+
+        window.location.replace("login-admin.html");
+        return;
+    }
+
+    // Tài khoản quản trị hợp lệ
+    currentAdmin = user;
+
+    const adminNameEl =
+        document.getElementById("adminName");
+
     try {
 
-        // Kiểm tra UID trong Realtime Database
         const snap = await firebase.database()
             .ref("/" + user.uid)
             .once("value");
 
-        const data = snap.val();
-
-        // Không có hồ sơ quản trị
-        if (!data) {
-            await auth.signOut();
-
-            alert("Tài khoản này không có quyền truy cập quản trị!");
-
-            window.location.replace("login-admin.html");
-            return;
-        }
-
-        // Kiểm tra quyền admin hoặc nhân viên
-        const role = String(data.role || data.accountType || "")
-            .toLowerCase();
-
-        const isAdmin =
-            data.isAdmin === true ||
-            data.admin === true ||
-            role === "admin" ||
-            role === "administrator" ||
-            role === "staff" ||
-            role === "employee";
-
-        if (!isAdmin) {
-
-            await auth.signOut();
-
-            alert("Tài khoản khách hàng không được phép đăng nhập quản trị!");
-
-            window.location.replace("login-admin.html");
-            return;
-        }
-
-        // Được phép vào quản trị
-        currentAdmin = user;
-
-        const adminNameEl =
-            document.getElementById("adminName");
+        const data = snap.val() || {};
 
         currentPermissions =
             data.permissions || {};
@@ -398,7 +377,16 @@ auth.onAuthStateChanged(async (user) => {
             data.fullName ||
             user.email;
 
-        loadOrders();
+    } catch (err) {
+
+        console.error(err);
+        adminNameEl.textContent = user.email;
+
+    }
+
+    loadOrders();
+
+});
 
     } catch (err) {
 
