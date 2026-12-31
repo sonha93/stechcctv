@@ -136,20 +136,35 @@ document.getElementById("profilePositionBadge").textContent =
     `Chức vụ: ${position}`;
 
 // ============================
-// MÃ NHÂN VIÊN
+// TỰ ĐỘNG CẤP VÀ HIỂN THỊ MÃ NV
 // ============================
 
-const employeeCode =
+let employeeCode =
     staffData.employeeCode ||
     staffData.employee_code ||
     "";
 
-const employeeCodeElement =
-    document.getElementById("profileEmployeeCode");
+if (!employeeCode) {
 
-employeeCodeElement.textContent = employeeCode
-    ? `Mã nhân viên: ${employeeCode}`
-    : "Mã nhân viên: Chưa được cấp";
+    const counterRef = firebase.database().ref("employeeCounter");
+
+    const result = await counterRef.transaction(current => {
+        return Number(current || 100000) + 1;
+    });
+
+    if (!result.committed) {
+        throw new Error("Không thể cấp mã nhân viên!");
+    }
+
+    employeeCode = String(result.snapshot.val()).padStart(6, "0");
+
+    await firebase.database().ref(user.uid).update({
+        employeeCode: employeeCode
+    });
+}
+
+document.getElementById("profileEmployeeCode").textContent =
+    `Mã nhân viên: ${employeeCode}`;
         document.getElementById("profileName").value = name;
 
         document.getElementById("profileEmail").value =
