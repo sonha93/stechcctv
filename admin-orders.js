@@ -1893,12 +1893,13 @@ if (closeModalBtn && modal) {
     modal.style.display = 'none';
   });
 }
+
 const profileBtn =
 document.getElementById("profileBtn");
 
-if(profileBtn){
+if (profileBtn) {
 
-    profileBtn.addEventListener("click",()=>{
+    profileBtn.addEventListener("click", () => {
 
         document.getElementById("ordersSection").style.display = "none";
         document.getElementById("inventorySection").style.display = "none";
@@ -1910,13 +1911,39 @@ if(profileBtn){
         document.getElementById("salesSection").style.display = "none";
         document.getElementById("offlineSalesSection").style.display = "none";
 
-        document.getElementById("profileSection").style.display = "block";
+        // HIỂN THỊ HỒ SƠ
+        const profileSection =
+            document.getElementById("profileSection");
 
+        profileSection.style.display = "block";
+
+        // ĐƯA HỒ SƠ LÊN NGAY DƯỚI TIÊU ĐỀ
+        const topBar =
+            document.querySelector(".top-bar");
+
+        if (profileSection && topBar) {
+            document.body.insertBefore(
+                profileSection,
+                topBar
+            );
+        }
+
+        // TẢI THÔNG TIN HỒ SƠ
         loadProfilePage();
 
+        // ĐÓNG MENU CÀI ĐẶT
         settingMenu.classList.remove("show");
 
+        // CUỘN LÊN ĐẦU TRANG
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
     });
+
+}
+
 
 }
 if(!window.showToast){
