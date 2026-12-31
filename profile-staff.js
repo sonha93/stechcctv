@@ -123,9 +123,13 @@ async function initProfilePage() {
         document.getElementById("profileTitle").textContent =
             name || "Chưa cập nhật";
 
-     document.getElementById("profilePositionBadge").textContent =
-    `Chức vụ: ${staffData.position || "Nhân viên"}`;
+     const position =
+    staffData.position ||
+    staffData.display?.match(/\(([^)]+)\)\s*$/)?.[1] ||
+    "Nhân viên";
 
+document.getElementById("profilePositionBadge").textContent =
+    `Chức vụ: ${position}`;
         document.getElementById("profileName").value = name;
 
         document.getElementById("profileEmail").value =
