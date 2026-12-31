@@ -1840,213 +1840,59 @@ document
 
 });
 
-
-// ================================
-// ĐỔI MẬT KHẨU ADMIN
-// ================================
-
-const changePasswordBtn =
-    document.getElementById("changePasswordBtn");
-
-const savePasswordBtn =
-    document.getElementById("savePasswordBtn");
-
-const closePasswordModalBtn =
-    document.getElementById("closePasswordModalBtn");
-
-const changePasswordModal =
-    document.getElementById("changePasswordModal");
-
-const currentPasswordInput =
-    document.getElementById("currentPassword");
-
-const newPasswordInput =
-    document.getElementById("newPassword");
-
-const confirmPasswordInput =
-    document.getElementById("confirmPassword");
-
-
-// MỞ MODAL
-changePasswordBtn?.addEventListener("click", () => {
-
-    changePasswordModal.style.display = "flex";
-
+document.getElementById("changePasswordBtn")
+?.addEventListener("click", () => {
+    document.getElementById("changePasswordModal").style.display = "block";
 });
 
-
-// ĐÓNG MODAL
-closePasswordModalBtn?.addEventListener("click", () => {
-
-    changePasswordModal.style.display = "none";
-
-});
-
-
-// LƯU MẬT KHẨU
-savePasswordBtn?.addEventListener("click", async () => {
-
-    const currentPassword =
-        currentPasswordInput.value;
+document.getElementById("savePasswordBtn")
+?.addEventListener("click", async () => {
 
     const newPassword =
-        newPasswordInput.value;
+        document.getElementById("newPassword").value.trim();
 
-    const confirmPassword =
-        confirmPasswordInput.value;
-
-
-    // KIỂM TRA NHẬP ĐỦ
-    if (
-        !currentPassword ||
-        !newPassword ||
-        !confirmPassword
-    ) {
-
-        alert("Vui lòng nhập đầy đủ thông tin");
-
-        return;
-
-    }
-
-
-    // KIỂM TRA MẬT KHẨU TỐI THIỂU 6 KÝ TỰ
     if (newPassword.length < 6) {
-
-        alert("Mật khẩu mới phải có ít nhất 6 ký tự");
-
+        alert("Mật khẩu tối thiểu 6 ký tự");
         return;
-
     }
-
-
-    // PHẢI CÓ CHỮ VÀ SỐ
-    const passwordRegex =
-        /^(?=.*[A-Za-z])(?=.*\d).{6,}$/;
-
-    if (!passwordRegex.test(newPassword)) {
-
-        alert(
-            "Mật khẩu phải bao gồm cả chữ cái và chữ số"
-        );
-
-        return;
-
-    }
-
-
-    // KHÔNG CHO TRÙNG MẬT KHẨU CŨ
-    if (currentPassword === newPassword) {
-
-        alert("Mật khẩu mới phải khác mật khẩu hiện tại");
-
-        return;
-
-    }
-
-
-    // KIỂM TRA NHẬP LẠI
-    if (newPassword !== confirmPassword) {
-
-        alert("Mật khẩu nhập lại không khớp");
-
-        return;
-
-    }
-
-
-    const user = auth.currentUser;
-
-    if (!user) {
-
-        alert("Phiên đăng nhập đã hết hạn");
-
-        return;
-
-    }
-
 
     try {
 
-        savePasswordBtn.disabled = true;
-
-        savePasswordBtn.textContent = "Đang cập nhật...";
-
-
-        // XÁC THỰC MẬT KHẨU HIỆN TẠI
-        const credential =
-            firebase.auth.EmailAuthProvider.credential(
-                user.email,
-                currentPassword
-            );
-
-
-        await user.reauthenticateWithCredential(
-            credential
-        );
-
-
-        // CẬP NHẬT MẬT KHẨU MỚI
-        await user.updatePassword(newPassword);
-
+        await auth.currentUser.updatePassword(newPassword);
 
         alert("Đổi mật khẩu thành công");
 
-
-        // XÓA DỮ LIỆU INPUT
-        currentPasswordInput.value = "";
-
-        newPasswordInput.value = "";
-
-        confirmPasswordInput.value = "";
-
-
-        // ĐÓNG MODAL
-        changePasswordModal.style.display = "none";
-
+        document.getElementById("changePasswordModal").style.display = "none";
 
     } catch (err) {
 
-        console.error("Lỗi đổi mật khẩu:", err);
-
-
-        if (
-            err.code === "auth/wrong-password" ||
-            err.code === "auth/invalid-credential"
-        ) {
-
-            alert("Mật khẩu hiện tại không chính xác");
-
-        } else if (
-            err.code === "auth/weak-password"
-        ) {
-
-            alert("Mật khẩu mới không đủ mạnh");
-
-        } else if (
-            err.code === "auth/requires-recent-login"
-        ) {
-
-            alert(
-                "Phiên đăng nhập đã cũ. Vui lòng đăng nhập lại."
-            );
-
-        } else {
-
-            alert("Không thể đổi mật khẩu: " + err.message);
-
-        }
-
-    } finally {
-
-        savePasswordBtn.disabled = false;
-
-        savePasswordBtn.textContent = "Lưu mật khẩu";
+        alert(err.message);
 
     }
 
 });
+const settingBtn =
+document.getElementById("settingBtn");
 
+const settingMenu =
+document.getElementById("settingMenu");
+if(settingBtn){
+
+    settingBtn.addEventListener("click",()=>{
+
+        settingMenu.classList.toggle("show");
+
+    });
+
+}
+const closeModalBtn = document.getElementById('closePasswordModalBtn');
+const modal = document.getElementById('changePasswordModal');
+
+if (closeModalBtn && modal) {
+  closeModalBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+}
 
 const profileBtn = document.getElementById("profileBtn");
 
