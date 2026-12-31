@@ -162,8 +162,12 @@ document.querySelectorAll('input[name="profileGender"]').forEach(input => {
     input.checked = input.value === savedGender;
 });
 
-        document.getElementById("profileJoinDate").value =
-            staffData.joinDate || "";
+        const creationTime = user.metadata?.creationTime;
+
+document.getElementById("profileJoinDate").value =
+  creationTime
+    ? new Date(creationTime).toISOString().slice(0, 10)
+    : "";
 
         // LẤY AVATAR ĐÃ UPLOAD TỪ TRANG THÔNG TIN CÁ NHÂN
 const profileAvatar = document.getElementById("profileAvatar");
