@@ -2124,3 +2124,32 @@ async function restoreStock(order, orderId) {
   // 2. hoàn điểm
   const usedPoints = Number(order.usedPoints || 0);
   const earnPoints = Math.floor(Number(order.total || 0) / 10000);
+// ============================
+// ẨN / HIỆN MẬT KHẨU
+// ============================
+
+document.querySelectorAll(".toggle-password").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        const input = document.getElementById(button.dataset.target);
+
+        if (!input) return;
+
+        const icon = button.querySelector("i");
+
+        const isPassword = input.type === "password";
+
+        input.type = isPassword ? "text" : "password";
+
+        icon.classList.toggle("fa-eye", !isPassword);
+        icon.classList.toggle("fa-eye-slash", isPassword);
+
+        button.setAttribute(
+            "aria-label",
+            isPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+        );
+
+    });
+
+});
