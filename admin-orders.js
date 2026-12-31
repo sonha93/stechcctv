@@ -331,49 +331,86 @@ async function createNotification(
 
 }
 // ============================
-// CHECK ADMIN
+// CHECK ADMIN - CHẶN TÀI KHOẢN KHÁCH
 // ============================
 auth.onAuthStateChanged(async (user) => {
 
+    // Chưa đăng nhập
     if (!user) {
-        window.location.href = "login-admin.html";
+        window.location.replace("login-admin.html");
         return;
     }
 
-    currentAdmin = user;
-
-    const adminNameEl =
-        document.getElementById("adminName");
-
     try {
 
+        // Kiểm tra UID trong Realtime Database
         const snap = await firebase.database()
-    .ref("/" + user.uid)
-    .once("value");
+            .ref("/" + user.uid)
+            .once("value");
 
         const data = snap.val();
+
+        // Không có hồ sơ quản trị
+        if (!data) {
+            await auth.signOut();
+
+            alert("Tài khoản này không có quyền truy cập quản trị!");
+
+            window.location.replace("login-admin.html");
+            return;
+        }
+
+        // Kiểm tra quyền admin hoặc nhân viên
+        const role = String(data.role || data.accountType || "")
+            .toLowerCase();
+
+        const isAdmin =
+            data.isAdmin === true ||
+            data.admin === true ||
+            role === "admin" ||
+            role === "administrator" ||
+            role === "staff" ||
+            role === "employee";
+
+        if (!isAdmin) {
+
+            await auth.signOut();
+
+            alert("Tài khoản khách hàng không được phép đăng nhập quản trị!");
+
+            window.location.replace("login-admin.html");
+            return;
+        }
+
+        // Được phép vào quản trị
+        currentAdmin = user;
+
+        const adminNameEl =
+            document.getElementById("adminName");
+
         currentPermissions =
-  data?.permissions || {};
-adminNameEl.textContent =
-    data?.display ||
-    data?.name ||
-    data?.displayName ||
-    data?.fullName ||
-    user.email;
+            data.permissions || {};
+
+        adminNameEl.textContent =
+            data.display ||
+            data.name ||
+            data.displayName ||
+            data.fullName ||
+            user.email;
+
+        loadOrders();
 
     } catch (err) {
 
-        console.error(err);
+        console.error("Lỗi kiểm tra quyền quản trị:", err);
 
-        adminNameEl.textContent =
-            user.email;
+        await auth.signOut();
+
+        window.location.replace("login-admin.html");
 
     }
 
-    loadOrders();
-
 });
-
 // ============================
 // FILTER DATE EVENT
 // ============================
