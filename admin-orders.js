@@ -1894,37 +1894,51 @@ if (closeModalBtn && modal) {
   });
 }
 
-const profileBtn =
-document.getElementById("profileBtn");
+const profileBtn = document.getElementById("profileBtn");
 
 if (profileBtn) {
 
     profileBtn.addEventListener("click", () => {
 
-        document.getElementById("ordersSection").style.display = "none";
-        document.getElementById("inventorySection").style.display = "none";
-        document.getElementById("importSection").style.display = "none";
-        document.getElementById("movementsSection").style.display = "none";
-        document.getElementById("historySection").style.display = "none";
-        document.getElementById("lossSection").style.display = "none";
-        document.getElementById("logsSection").style.display = "none";
-        document.getElementById("salesSection").style.display = "none";
-        document.getElementById("offlineSalesSection").style.display = "none";
+        // ẨN CÁC KHU VỰC KHÁC
+        const sections = [
+            "ordersSection",
+            "inventorySection",
+            "importSection",
+            "movementsSection",
+            "historySection",
+            "lossSection",
+            "logsSection",
+            "salesSection",
+            "offlineSalesSection"
+        ];
+
+        sections.forEach(id => {
+            const section = document.getElementById(id);
+
+            if (section) {
+                section.style.display = "none";
+            }
+        });
 
         // HIỂN THỊ HỒ SƠ
         const profileSection =
             document.getElementById("profileSection");
 
+        if (!profileSection) {
+            console.error("Không tìm thấy profileSection");
+            return;
+        }
+
         profileSection.style.display = "block";
 
         // ĐƯA HỒ SƠ LÊN NGAY DƯỚI TIÊU ĐỀ
-        const topBar =
-            document.querySelector(".top-bar");
+        const topBar = document.querySelector(".top-bar");
 
-        if (profileSection && topBar) {
-            document.body.insertBefore(
+        if (topBar && topBar.parentNode) {
+            topBar.parentNode.insertBefore(
                 profileSection,
-                topBar
+                topBar.nextSibling
             );
         }
 
@@ -1932,7 +1946,9 @@ if (profileBtn) {
         loadProfilePage();
 
         // ĐÓNG MENU CÀI ĐẶT
-        settingMenu.classList.remove("show");
+        if (typeof settingMenu !== "undefined" && settingMenu) {
+            settingMenu.classList.remove("show");
+        }
 
         // CUỘN LÊN ĐẦU TRANG
         window.scrollTo({
@@ -1941,9 +1957,6 @@ if (profileBtn) {
         });
 
     });
-
-}
-
 
 }
 if(!window.showToast){
