@@ -331,7 +331,7 @@ async function createNotification(
 
 }
 // ============================
-// CHECK ADMIN - CHẶN TÀI KHOẢN KHÁCH
+// CHECK ADMIN
 // ============================
 
 auth.onAuthStateChanged(async (user) => {
@@ -341,23 +341,12 @@ auth.onAuthStateChanged(async (user) => {
         return;
     }
 
-    // Chặn tài khoản khách hàng
-    if (
-        !user.email ||
-        !user.email.toLowerCase().endsWith("@admin.com")
-    ) {
-
-        await auth.signOut();
-
-        window.location.replace("login-admin.html");
-        return;
-    }
-
-    // Tài khoản quản trị hợp lệ
     currentAdmin = user;
 
-    const adminNameEl =
-        document.getElementById("adminName");
+    console.log("Tài khoản đang đăng nhập:", user.email);
+    console.log("UID:", user.uid);
+
+    const adminNameEl = document.getElementById("adminName");
 
     try {
 
@@ -365,10 +354,19 @@ auth.onAuthStateChanged(async (user) => {
             .ref("/" + user.uid)
             .once("value");
 
-        const data = snap.val() || {};
+        if (!snap.exists()) {
 
-        currentPermissions =
-            data.permissions || {};
+            alert("Tài khoản này không có hồ sơ quản trị.");
+
+            await auth.signOut();
+
+            window.location.replace("login-admin.html");
+            return;
+        }
+
+        const data = snap.val();
+
+        currentPermissions = data.permissions || {};
 
         adminNameEl.textContent =
             data.display ||
@@ -377,18 +375,19 @@ auth.onAuthStateChanged(async (user) => {
             data.fullName ||
             user.email;
 
+        loadOrders();
+
     } catch (err) {
 
-        console.error(err);
-        adminNameEl.textContent = user.email;
+        console.error("Lỗi kiểm tra tài khoản:", err);
+
+        await auth.signOut();
+
+        window.location.replace("login-admin.html");
 
     }
 
-    loadOrders();
-
 });
-
-    
 // ============================
 // FILTER DATE EVENT
 // ============================
