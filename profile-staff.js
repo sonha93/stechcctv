@@ -19,9 +19,13 @@ export function loadProfilePage() {
 
                 <div class="profile-user-info">
                     <h2 id="profileTitle">Đang tải...</h2>
-                    <span id="profilePositionBadge">
-                        Đang tải...
-                    </span>
+                   <span id="profilePositionBadge">
+    Đang tải...
+</span>
+
+<div id="profileEmployeeCode">
+    Mã nhân viên: Đang tải...
+</div>
                 </div>
 
             </div>
@@ -130,6 +134,22 @@ async function initProfilePage() {
 
 document.getElementById("profilePositionBadge").textContent =
     `Chức vụ: ${position}`;
+
+// ============================
+// MÃ NHÂN VIÊN
+// ============================
+
+const employeeCode =
+    staffData.employeeCode ||
+    staffData.employee_code ||
+    "";
+
+const employeeCodeElement =
+    document.getElementById("profileEmployeeCode");
+
+employeeCodeElement.textContent = employeeCode
+    ? `Mã nhân viên: ${employeeCode}`
+    : "Mã nhân viên: Chưa được cấp";
         document.getElementById("profileName").value = name;
 
         document.getElementById("profileEmail").value =
@@ -327,7 +347,20 @@ function injectProfileCSS() {
         border-radius:999px;
         font-weight:600;
     }
+/* MÃ NHÂN VIÊN */
 
+#profileEmployeeCode{
+    margin-top:10px;
+    font-size:14px;
+    font-weight:700;
+    color:#475569;
+    letter-spacing:1px;
+    background:#f1f5f9;
+    border:1px solid #e2e8f0;
+    padding:9px 14px;
+    border-radius:10px;
+    width:fit-content;
+}
     .profile-grid{
         display:grid;
         grid-template-columns:
