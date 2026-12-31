@@ -12,6 +12,7 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
+
 function loginAdmin() {
 
     const username = document.getElementById("username").value.trim();
@@ -27,8 +28,21 @@ function loginAdmin() {
 
     firebase.auth()
         .signInWithEmailAndPassword(email, password)
-        .then(() => {
-            window.location.href = "admin-orders.html";
+        .then((credential) => {
+
+            const user = credential.user;
+
+            // Chỉ chấp nhận tài khoản quản trị
+            if (!user.email ||
+                !user.email.toLowerCase().endsWith("@admin.com")) {
+
+                return firebase.auth().signOut().then(() => {
+                    msg.innerText = "Tài khoản không có quyền quản trị!";
+                });
+            }
+
+            window.location.replace("admin-orders.html");
+
         })
         .catch((error) => {
             console.error(error);
@@ -36,8 +50,9 @@ function loginAdmin() {
         });
 }
 
-document.addEventListener("keydown", function(e){
-    if(e.key === "Enter"){
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
         loginAdmin();
     }
 });
+
