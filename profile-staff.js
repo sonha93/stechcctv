@@ -173,10 +173,6 @@ document.getElementById("profilePositionBadge").textContent =
     `Chức vụ: ${position}`;
 
 // ============================
-// MÃ NHÂN VIÊN
-// ============================
-
-// ============================
 // HIỂN THỊ MÃ NHÂN VIÊN
 // ============================
 
