@@ -1845,28 +1845,103 @@ document.getElementById("changePasswordBtn")
     document.getElementById("changePasswordModal").style.display = "block";
 });
 
+import {
+    updatePassword,
+    EmailAuthProvider,
+    reauthenticateWithCredential
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ============================
+// MỞ MODAL ĐỔI MẬT KHẨU
+// ============================
+
+document.getElementById("changePasswordBtn")
+?.addEventListener("click", () => {
+
+    document.getElementById("changePasswordModal").style.display = "block";
+
+});
+
+// ============================
+// XÁC NHẬN ĐỔI MẬT KHẨU
+// ============================
+
 document.getElementById("savePasswordBtn")
 ?.addEventListener("click", async () => {
+
+    const user = auth.currentUser;
+
+    if (!user) {
+        alert("Vui lòng đăng nhập lại!");
+        return;
+    }
+
+    const oldPassword =
+        document.getElementById("oldPassword").value.trim();
 
     const newPassword =
         document.getElementById("newPassword").value.trim();
 
+    const confirmPassword =
+        document.getElementById("confirmPassword").value.trim();
+
+    if (!oldPassword || !newPassword || !confirmPassword) {
+        alert("Vui lòng nhập đầy đủ mật khẩu!");
+        return;
+    }
+
     if (newPassword.length < 6) {
-        alert("Mật khẩu tối thiểu 6 ký tự");
+        alert("Mật khẩu mới tối thiểu 6 ký tự!");
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        alert("Mật khẩu nhập lại không khớp!");
         return;
     }
 
     try {
 
-        await auth.currentUser.updatePassword(newPassword);
+        const credential =
+            EmailAuthProvider.credential(
+                user.email,
+                oldPassword
+            );
 
-        alert("Đổi mật khẩu thành công");
+        await reauthenticateWithCredential(user, credential);
+
+        await updatePassword(user, newPassword);
+
+        alert("Đổi mật khẩu thành công!");
 
         document.getElementById("changePasswordModal").style.display = "none";
 
+        document.getElementById("oldPassword").value = "";
+        document.getElementById("newPassword").value = "";
+        document.getElementById("confirmPassword").value = "";
+
     } catch (err) {
 
-        alert(err.message);
+        console.error("Lỗi đổi mật khẩu:", err);
+
+        if (err.code === "auth/wrong-password" ||
+            err.code === "auth/invalid-credential") {
+
+            alert("Mật khẩu hiện tại không chính xác!");
+
+        } else if (err.code === "auth/weak-password") {
+
+            alert("Mật khẩu mới quá yếu!");
+
+        } else if (err.code === "auth/too-many-requests") {
+
+            alert("Bạn thao tác quá nhiều lần. Vui lòng thử lại sau!");
+
+        } else {
+
+            alert("Không thể đổi mật khẩu: " + err.message);
+
+        }
 
     }
 
