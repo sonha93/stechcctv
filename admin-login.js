@@ -65,15 +65,37 @@ async function forgotAdminPassword(event) {
 
     const msg = document.getElementById("msg");
 
-    // Email tài khoản Admin Firebase
-    const adminEmail = "admin@admin.com";
+    // Yêu cầu nhập email
+    const adminEmail = prompt("Nhập email Admin để khôi phục mật khẩu:");
+
+    // Không nhập hoặc bấm Hủy
+    if (!adminEmail || !adminEmail.trim()) {
+
+        msg.style.color = "#f59e0b";
+        msg.innerText = "Vui lòng nhập email Admin!";
+
+        return;
+    }
+
+    const email = adminEmail.trim();
+
+    // Kiểm tra định dạng email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+
+        msg.style.color = "#ef4444";
+        msg.innerText = "Email không đúng định dạng!";
+
+        return;
+    }
 
     try {
 
         msg.style.color = "#38bdf8";
         msg.innerText = "Đang gửi email khôi phục...";
 
-        await firebase.auth().sendPasswordResetEmail(adminEmail);
+        await firebase.auth().sendPasswordResetEmail(email);
 
         msg.style.color = "#22c55e";
         msg.innerText =
@@ -85,21 +107,21 @@ async function forgotAdminPassword(event) {
 
         msg.style.color = "#ef4444";
 
-        if (error.code === "auth/invalid-email") {
-
-            msg.innerText = "Email khôi phục không hợp lệ!";
-
-        } else if (error.code === "auth/user-not-found") {
+        if (error.code === "auth/user-not-found") {
 
             msg.innerText = "Không tìm thấy tài khoản Admin!";
 
+        } else if (error.code === "auth/invalid-email") {
+
+            msg.innerText = "Email không hợp lệ!";
+
         } else if (error.code === "auth/too-many-requests") {
 
-            msg.innerText = "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau!";
+            msg.innerText = "Thao tác quá nhiều lần!";
 
         } else {
 
-            msg.innerText = "Không thể gửi email khôi phục. Vui lòng thử lại!";
+            msg.innerText = "Gửi email thất bại! Vui lòng thử lại.";
         }
     }
 }
