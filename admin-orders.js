@@ -1934,8 +1934,7 @@ document.getElementById("savePasswordBtn")
 
         } else {
 
-            alert("Không thể đổi mật khẩu: " + err.message);
-
+           alert("Mật khẩu hiện tại không chính xác!");
         }
 
     }
