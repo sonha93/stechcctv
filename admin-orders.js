@@ -1903,10 +1903,10 @@ document.getElementById("savePasswordBtn")
     try {
 
         const credential =
-            EmailAuthProvider.credential(
-                user.email,
-                oldPassword
-            );
+    window.firebase.auth.EmailAuthProvider.credential(
+        user.email,
+        oldPassword
+    );
 
         await reauthenticateWithCredential(user, credential);
 
