@@ -388,17 +388,7 @@ auth.onAuthStateChanged(async (user) => {
 
 });
 
-    } catch (err) {
-
-        console.error("Lỗi kiểm tra quyền quản trị:", err);
-
-        await auth.signOut();
-
-        window.location.replace("login-admin.html");
-
-    }
-
-});
+    
 // ============================
 // FILTER DATE EVENT
 // ============================
