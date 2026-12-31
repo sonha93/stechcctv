@@ -111,44 +111,7 @@ async function initProfilePage() {
             .once("value");
 
         const staffData = staffSnap.val() || {};
-// ============================
-// TỰ ĐỘNG CẤP MÃ NHÂN VIÊN
-// ============================
 
-let employeeCode =
-    staffData.employeeCode ||
-    staffData.employee_code ||
-    "";
-
-if (!employeeCode) {
-
-    const counterRef = firebase
-        .database()
-        .ref("employeeCounter");
-
-    // Tăng số thứ tự an toàn, tránh cấp trùng
-    const result = await counterRef.transaction(current => {
-        const currentNumber = Number(current || 100000);
-        return currentNumber + 1;
-    });
-
-    if (!result.committed) {
-        throw new Error("Không thể cấp mã nhân viên!");
-    }
-
-    // Tạo mã 6 chữ số
-    employeeCode = String(result.snapshot.val()).padStart(6, "0");
-
-    // Lưu vào UID của nhân viên tại cấp gốc
-    await firebase
-        .database()
-        .ref(user.uid)
-        .update({
-            employeeCode: employeeCode
-        });
-
-    console.log("Đã cấp mã nhân viên:", employeeCode);
-}
         // Lấy thông tin hồ sơ thành viên từ Firestore
         const profileSnap = await db
             .collection("users")
@@ -173,14 +136,13 @@ document.getElementById("profilePositionBadge").textContent =
     `Chức vụ: ${position}`;
 
 // ============================
-// HIỂN THỊ MÃ NHÂN VIÊN
+// MÃ NHÂN VIÊN
 // ============================
 
-const employeeCodeElement =
-    document.getElementById("profileEmployeeCode");
-
-employeeCodeElement.textContent =
-    `Mã nhân viên: ${employeeCode}`;
+const employeeCode =
+    staffData.employeeCode ||
+    staffData.employee_code ||
+    "";
 
 const employeeCodeElement =
     document.getElementById("profileEmployeeCode");
