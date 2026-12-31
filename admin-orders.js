@@ -1931,7 +1931,25 @@ if (profileBtn) {
         }
 
         profileSection.style.display = "block";
+// Đưa ô tìm mã đơn hàng xuống hàng lọc doanh thu
+const searchOrder = document.getElementById("searchOrder");
+const startDate = document.getElementById("startDate");
 
+if (searchOrder && startDate) {
+
+    const searchBox = searchOrder.parentElement;
+    const revenueRow = startDate.parentElement.parentElement;
+
+    revenueRow.style.display = "flex";
+    revenueRow.style.alignItems = "center";
+    revenueRow.style.flexWrap = "wrap";
+    revenueRow.style.gap = "10px";
+
+    revenueRow.insertBefore(searchBox, revenueRow.firstChild);
+
+    searchOrder.style.width = "240px";
+    searchOrder.style.boxSizing = "border-box";
+}
         // ĐƯA HỒ SƠ LÊN NGAY DƯỚI TIÊU ĐỀ
         const topBar = document.querySelector(".top-bar");
 
