@@ -1851,19 +1851,10 @@ import {
     reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// ============================
-// MỞ MODAL ĐỔI MẬT KHẨU
-// ============================
-
-document.getElementById("changePasswordBtn")
-?.addEventListener("click", () => {
-
-    document.getElementById("changePasswordModal").style.display = "block";
-
-});
 
 // ============================
 // XÁC NHẬN ĐỔI MẬT KHẨU
+// FIREBASE COMPAT V8
 // ============================
 
 document.getElementById("savePasswordBtn")
@@ -1903,14 +1894,16 @@ document.getElementById("savePasswordBtn")
     try {
 
         const credential =
-    window.firebase.auth.EmailAuthProvider.credential(
-        user.email,
-        oldPassword
-    );
+            firebase.auth.EmailAuthProvider.credential(
+                user.email,
+                oldPassword
+            );
 
-        await reauthenticateWithCredential(user, credential);
+        // Xác thực lại mật khẩu cũ
+        await user.reauthenticateWithCredential(credential);
 
-        await updatePassword(user, newPassword);
+        // Cập nhật mật khẩu mới
+        await user.updatePassword(newPassword);
 
         alert("Đổi mật khẩu thành công!");
 
@@ -1924,8 +1917,10 @@ document.getElementById("savePasswordBtn")
 
         console.error("Lỗi đổi mật khẩu:", err);
 
-        if (err.code === "auth/wrong-password" ||
-            err.code === "auth/invalid-credential") {
+        if (
+            err.code === "auth/wrong-password" ||
+            err.code === "auth/invalid-credential"
+        ) {
 
             alert("Mật khẩu hiện tại không chính xác!");
 
@@ -1946,6 +1941,7 @@ document.getElementById("savePasswordBtn")
     }
 
 });
+
 const settingBtn =
 document.getElementById("settingBtn");
 
