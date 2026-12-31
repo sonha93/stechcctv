@@ -1932,8 +1932,24 @@ if (profileBtn) {
 
         profileSection.style.display = "block";
 
-        // KHÔNG DI CHUYỂN PROFILESECTION LÊN TOP-BAR
-        // Giữ nguyên vị trí bố cục ban đầu trong HTML
+        // ĐƯA HỒ SƠ LÊN NGAY DƯỚI TIÊU ĐỀ
+        const topBar = document.querySelector(".top-bar");
+
+const filterDateRow = document.getElementById("startDate")
+    ?.closest(".filter-row");
+
+if (topBar && profileSection) {
+
+    // Đưa hồ sơ lên ngay dưới tiêu đề
+    topBar.insertAdjacentElement("afterend", profileSection);
+
+}
+
+// Đảm bảo hai hàng lọc nằm dưới hồ sơ
+const searchOrder = document.getElementById("searchOrder");
+const filterDate = document.getElementById("filterDate");
+const startDate = document.getElementById("startDate");
+const endDate = document.getElementById("endDate");
 
         // TẢI THÔNG TIN HỒ SƠ
         loadProfilePage();
