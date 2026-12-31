@@ -1932,15 +1932,8 @@ if (profileBtn) {
 
         profileSection.style.display = "block";
 
-        // ĐƯA HỒ SƠ LÊN NGAY DƯỚI TIÊU ĐỀ
-        const topBar = document.querySelector(".top-bar");
-
-        if (topBar && topBar.parentNode) {
-            topBar.parentNode.insertBefore(
-                profileSection,
-                topBar.nextSibling
-            );
-        }
+        // KHÔNG DI CHUYỂN PROFILESECTION LÊN TOP-BAR
+        // Giữ nguyên vị trí bố cục ban đầu trong HTML
 
         // TẢI THÔNG TIN HỒ SƠ
         loadProfilePage();
