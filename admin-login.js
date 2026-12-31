@@ -55,4 +55,51 @@ document.addEventListener("keydown", function(e) {
         loginAdmin();
     }
 });
+// =====================================
+// QUÊN MẬT KHẨU ADMIN
+// =====================================
 
+async function forgotAdminPassword(event) {
+
+    event.preventDefault();
+
+    const msg = document.getElementById("msg");
+
+    // Email tài khoản Admin Firebase
+    const adminEmail = "admin@admin.com";
+
+    try {
+
+        msg.style.color = "#38bdf8";
+        msg.innerText = "Đang gửi email khôi phục...";
+
+        await firebase.auth().sendPasswordResetEmail(adminEmail);
+
+        msg.style.color = "#22c55e";
+        msg.innerText =
+            "Đã gửi email khôi phục mật khẩu! Vui lòng kiểm tra hộp thư.";
+
+    } catch (error) {
+
+        console.error("LỖI KHÔI PHỤC:", error);
+
+        msg.style.color = "#ef4444";
+
+        if (error.code === "auth/invalid-email") {
+
+            msg.innerText = "Email khôi phục không hợp lệ!";
+
+        } else if (error.code === "auth/user-not-found") {
+
+            msg.innerText = "Không tìm thấy tài khoản Admin!";
+
+        } else if (error.code === "auth/too-many-requests") {
+
+            msg.innerText = "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau!";
+
+        } else {
+
+            msg.innerText = "Không thể gửi email khôi phục. Vui lòng thử lại!";
+        }
+    }
+}
