@@ -476,3 +476,316 @@ function injectProfileCSS() {
 
     document.head.appendChild(style);
 }
+
+// ==========================================
+// BẮT BUỘC ĐỔI MẬT KHẨU MỖI 3 THÁNG
+// ==========================================
+
+const PASSWORD_MAX_AGE_MONTHS = 3;
+
+// Tính ngày hết hạn, có xử lý tháng có số ngày khác nhau
+function getPasswordExpiryDate(lastChanged) {
+    const date = new Date(lastChanged);
+
+    const originalDay = date.getDate();
+
+    date.setDate(1);
+    date.setMonth(date.getMonth() + PASSWORD_MAX_AGE_MONTHS);
+
+    const lastDay = new Date(
+        date.getFullYear(),
+        date.getMonth() + 1,
+        0
+    ).getDate();
+
+    date.setDate(Math.min(originalDay, lastDay));
+
+    return date;
+}
+
+// Kiểm tra mật khẩu hết hạn chưa
+export async function enforcePasswordPolicy(user) {
+
+    if (!user) return false;
+
+    const profileRef = db.collection("users").doc(user.uid);
+    const profileSnap = await profileRef.get();
+
+    const data = profileSnap.exists
+        ? profileSnap.data()
+        : {};
+
+    const lastChanged = data.passwordUpdatedAt;
+
+    // Chưa có lịch sử đổi mật khẩu => bắt buộc đổi
+    let expired = !lastChanged;
+
+    if (lastChanged) {
+        const lastDate = lastChanged.toDate
+            ? lastChanged.toDate()
+            : new Date(lastChanged);
+
+        if (isNaN(lastDate.getTime())) {
+            expired = true;
+        } else {
+            expired = Date.now() >=
+                getPasswordExpiryDate(lastDate).getTime();
+        }
+    }
+
+    if (!expired) return true;
+
+    showMandatoryPasswordModal(user);
+
+    return false;
+}
+
+// ==========================================
+// GIAO DIỆN ĐỔI MẬT KHẨU BẮT BUỘC
+// ==========================================
+
+function showMandatoryPasswordModal(user) {
+
+    if (document.getElementById("mandatoryPasswordModal")) return;
+
+    const modal = document.createElement("div");
+
+    modal.id = "mandatoryPasswordModal";
+
+    modal.innerHTML = `
+        <div class="mandatory-password-box">
+
+            <div class="mandatory-password-icon">🔐</div>
+
+            <h2>Yêu cầu đổi mật khẩu</h2>
+
+            <p>
+                Mật khẩu của bạn đã hết hạn hoặc chưa được
+                thiết lập lịch sử đổi mật khẩu.
+            </p>
+
+            <p>
+                Vui lòng đổi mật khẩu mới để tiếp tục sử dụng
+                hệ thống StechCCTV.
+            </p>
+
+            <form id="mandatoryPasswordForm">
+
+                <input
+                    type="password"
+                    id="mandatoryOldPassword"
+                    placeholder="Mật khẩu hiện tại"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="mandatoryNewPassword"
+                    placeholder="Mật khẩu mới (ít nhất 8 ký tự)"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="mandatoryConfirmPassword"
+                    placeholder="Nhập lại mật khẩu mới"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <button type="submit" id="mandatoryChangeBtn">
+                    XÁC NHẬN ĐỔI MẬT KHẨU
+                </button>
+
+                <div id="mandatoryPasswordMessage"></div>
+
+            </form>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById("mandatoryPasswordForm")
+        .addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        const oldPassword =
+            document.getElementById("mandatoryOldPassword").value;
+
+        const newPassword =
+            document.getElementById("mandatoryNewPassword").value;
+
+        const confirmPassword =
+            document.getElementById("mandatoryConfirmPassword").value;
+
+        const message =
+            document.getElementById("mandatoryPasswordMessage");
+
+        const button =
+            document.getElementById("mandatoryChangeBtn");
+
+        if (newPassword.length < 8) {
+            message.textContent = "Mật khẩu mới phải có ít nhất 8 ký tự!";
+            return;
+        }
+
+        if (newPassword === oldPassword) {
+            message.textContent = "Mật khẩu mới phải khác mật khẩu cũ!";
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            message.textContent = "Mật khẩu xác nhận không khớp!";
+            return;
+        }
+
+        try {
+
+            button.disabled = true;
+            button.textContent = "ĐANG CẬP NHẬT...";
+
+            message.textContent = "";
+
+            // Xác thực lại mật khẩu hiện tại
+            const credential =
+                firebase.auth.EmailAuthProvider.credential(
+                    user.email,
+                    oldPassword
+                );
+
+            await user.reauthenticateWithCredential(credential);
+
+            // Đổi mật khẩu Firebase Authentication
+            await user.updatePassword(newPassword);
+
+            // Lưu thời điểm đổi mật khẩu vào Firestore
+            await db.collection("users")
+                .doc(user.uid)
+                .set({
+                    passwordUpdatedAt:
+                        firebase.firestore.FieldValue.serverTimestamp()
+                }, {
+                    merge: true
+                });
+
+            alert("Đổi mật khẩu thành công! Bạn có thể tiếp tục sử dụng hệ thống.");
+
+            // Tải lại để kiểm tra chính sách mật khẩu
+            location.reload();
+
+        } catch (error) {
+
+            console.error("Lỗi đổi mật khẩu:", error);
+
+            const errorMessages = {
+                "auth/wrong-password": "Mật khẩu hiện tại không chính xác!",
+                "auth/invalid-credential": "Mật khẩu hiện tại không chính xác!",
+                "auth/weak-password": "Mật khẩu mới quá yếu!",
+                "auth/too-many-requests": "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau!",
+                "auth/network-request-failed": "Lỗi kết nối mạng!"
+            };
+
+            message.textContent =
+                errorMessages[error.code] ||
+                "Không thể đổi mật khẩu: " + error.message;
+
+            button.disabled = false;
+            button.textContent = "XÁC NHẬN ĐỔI MẬT KHẨU";
+        }
+    });
+
+}
+
+// ==========================================
+// CSS ĐỔI MẬT KHẨU BẮT BUỘC
+// ==========================================
+
+const mandatoryPasswordStyle = document.createElement("style");
+
+mandatoryPasswordStyle.textContent = `
+#mandatoryPasswordModal {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(15,23,42,.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.mandatory-password-box {
+    background: #fff;
+    width: 100%;
+    max-width: 430px;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    box-sizing: border-box;
+}
+
+.mandatory-password-icon {
+    font-size: 42px;
+    text-align: center;
+}
+
+.mandatory-password-box h2 {
+    text-align: center;
+    color: #0f172a;
+    font-size: 23px;
+}
+
+.mandatory-password-box p {
+    color: #64748b;
+    text-align: center;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.mandatory-password-box input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    margin-top: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.mandatory-password-box button {
+    width: 100%;
+    height: 49px;
+    margin-top: 20px;
+    background: #0891b2;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mandatory-password-box button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+#mandatoryPasswordMessage {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 12px;
+    text-align: center;
+}
+`;
+
+if (!document.getElementById("mandatoryPasswordStyle")) {
+    mandatoryPasswordStyle.id = "mandatoryPasswordStyle";
+    document.head.appendChild(mandatoryPasswordStyle);
+}
